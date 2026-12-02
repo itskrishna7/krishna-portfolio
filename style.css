@@ -1530,3 +1530,437 @@ h1, h2, h3, p { text-wrap: pretty; }
   .resume-project-stack { font-size: 7pt !important; }
   a { color: inherit; }
 }
+
+/* Shared text hierarchy for the dark portfolio pages. */
+:root {
+  --text-main-heading: #D6C5AE;
+  --text-section-heading: #C2B6A5;
+  --text-body: #AAA39A;
+  --text-supporting: #A49B90;
+  --text-description: #B0A698;
+  --text-label: #958B80;
+  --text-highlight: #B99A70;
+  --text-navigation: #C5BCAF;
+  --text-hover: #C58C78;
+}
+
+body:not(.resume-page) {
+  --body-text: var(--text-body);
+  --muted: var(--text-supporting);
+  --world-text: var(--text-main-heading);
+  color: var(--text-body);
+}
+
+body:not(.resume-page) h1 {
+  color: var(--text-main-heading);
+}
+
+body:not(.resume-page) h2,
+body:not(.resume-page) h3,
+body:not(.resume-page) h4,
+body:not(.resume-page) h5 {
+  color: var(--text-section-heading);
+}
+
+body:not(.resume-page) p,
+body:not(.resume-page) li,
+body:not(.resume-page) dd,
+body:not(.resume-page) dt {
+  color: var(--text-body);
+}
+
+body:not(.resume-page) .gradient-text,
+body:not(.resume-page) .highlight,
+body:not(.resume-page) .contact-item strong,
+body:not(.resume-page) .contact-details-card h3 span,
+body:not(.resume-page) .project-info h3 span,
+body:not(.resume-page) .text-link span,
+body:not(.resume-page) .profile-card b,
+body:not(.resume-page) .emergency-panel small,
+body:not(.resume-page) .store-header span,
+body:not(.resume-page) .achievement-card-icon,
+body:not(.resume-page) .marquee-item__mark,
+body:not(.resume-page) .back-to-top,
+body:not(.resume-page) .journey-marker,
+body:not(.resume-page) .growth-marker,
+body:not(.resume-page) .info-card-icon,
+body:not(.resume-page) .approach-icon,
+body:not(.resume-page) .technical-growth-icon,
+body:not(.resume-page) .education-fact-icon,
+body:not(.resume-page) .skill-card-icon,
+body:not(.resume-page) .home-highlight-card > span,
+body:not(.resume-page) .achievement-empty-icon,
+body:not(.resume-page) .contact-item-icon,
+body:not(.resume-page) .contact-item > b,
+body:not(.resume-page) .contact-resume-card > b,
+body:not(.resume-page) .contact-resume-icon,
+body:not(.resume-page) .status-badge {
+  color: var(--text-highlight);
+}
+
+body:not(.resume-page) .marquee-item {
+  color: var(--text-description);
+}
+
+body:not(.resume-page) .brand-mark {
+  color: var(--text-highlight);
+}
+
+body:not(.resume-page) .brand-name {
+  color: var(--text-main-heading);
+}
+
+body:not(.resume-page) .brand-name span {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .eyebrow,
+body:not(.resume-page) .journey-kicker,
+body:not(.resume-page) .project-type,
+body:not(.resume-page) .card-kicker,
+body:not(.resume-page) .modal-label,
+body:not(.resume-page) .mono-label,
+body:not(.resume-page) .opening-kicker,
+body:not(.resume-page) .world-kicker,
+body:not(.resume-page) .destination-index,
+body:not(.resume-page) .destination-enter,
+body:not(.resume-page) .exhibit-visual-label,
+body:not(.resume-page) .exhibit-visual-caption,
+body:not(.resume-page) .exhibit-index,
+body:not(.resume-page) .world-coordinate,
+body:not(.resume-page) .world-footnote,
+body:not(.resume-page) .opening-coordinate,
+body:not(.resume-page) .opening-hint,
+body:not(.resume-page) .info-card-label,
+body:not(.resume-page) .skill-card-label,
+body:not(.resume-page) .contact-card-kicker,
+body:not(.resume-page) .contact-item small,
+body:not(.resume-page) .tags span,
+body:not(.resume-page) .modal-tags span,
+body:not(.resume-page) .approach-number,
+body:not(.resume-page) .print-content small,
+body:not(.resume-page) .store-header b,
+body:not(.resume-page) .exhibition-intro-row span {
+  color: var(--text-label);
+}
+
+body:not(.resume-page) .muted-text,
+body:not(.resume-page) .form-note,
+body:not(.resume-page) .project-link-note,
+body:not(.resume-page) .footer-copy small,
+body:not(.resume-page) .contact-resume-card small {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .about-subtitle,
+body:not(.resume-page) .about-story p:not(.about-story-lead),
+body:not(.resume-page) .approach-card p,
+body:not(.resume-page) .projects-intro > p:last-child,
+body:not(.resume-page) .skills-intro > p:last-child,
+body:not(.resume-page) .journey-intro > p:last-child,
+body:not(.resume-page) .contact-heading > p:last-child,
+body:not(.resume-page) .skill-card > p,
+body:not(.resume-page) .growth-content > p:last-child,
+body:not(.resume-page) .technical-growth-card > p:last-child,
+body:not(.resume-page) .contact-card-copy,
+body:not(.resume-page) .project-feature-list,
+body:not(.resume-page) .project-modal-description,
+body:not(.resume-page) .modal-project-description,
+body:not(.resume-page) .modal-project-context p,
+body[data-page="home"] .destination-subtitle,
+body[data-page="home"] .opening-intro,
+body[data-page="home"] .opening-role,
+body[data-page="home"] .world-intro,
+body[data-page="home"] .exhibition-intro-row p,
+body[data-page="home"] .exhibit-description,
+body[data-page="home"] .exhibit-highlights li {
+  color: var(--text-description);
+}
+
+body:not(.resume-page) a {
+  color: var(--text-navigation);
+}
+
+body:not(.resume-page) a:hover,
+body:not(.resume-page) a:focus-visible {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .nav-link,
+body:not(.resume-page) .nav-link--contact,
+body:not(.resume-page) .button-ghost,
+body:not(.resume-page) .project-link,
+body:not(.resume-page) .text-link,
+body:not(.resume-page) .social-links a,
+body:not(.resume-page) .opening-socials a,
+body:not(.resume-page) .footer-copy a,
+body:not(.resume-page) .destination-link {
+  color: var(--text-navigation);
+}
+
+body:not(.resume-page) .nav-link:hover,
+body:not(.resume-page) .nav-link--contact:hover,
+body:not(.resume-page) .nav-link.active,
+body:not(.resume-page) .nav-link[aria-current="page"],
+body:not(.resume-page) .button-ghost:hover,
+body:not(.resume-page) .project-link:hover,
+body:not(.resume-page) .text-link:hover,
+body:not(.resume-page) .social-links a:hover,
+body:not(.resume-page) .opening-socials a:hover,
+body:not(.resume-page) .footer-copy a:hover,
+body:not(.resume-page) .destination-link:hover {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .nav-link.active,
+body:not(.resume-page) .nav-link[aria-current="page"] {
+  color: var(--text-navigation);
+}
+
+body:not(.resume-page) .nav-link.active:hover,
+body:not(.resume-page) .nav-link[aria-current="page"]:hover,
+body:not(.resume-page) .nav-link.active:focus-visible,
+body:not(.resume-page) .nav-link[aria-current="page"]:focus-visible {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) input,
+body:not(.resume-page) textarea,
+body:not(.resume-page) select {
+  color: var(--text-body);
+}
+
+body:not(.resume-page) .form-field input,
+body:not(.resume-page) .form-field textarea {
+  color: var(--text-body);
+}
+
+body:not(.resume-page) .form-field label {
+  color: var(--text-label);
+}
+
+body:not(.resume-page) input::placeholder,
+body:not(.resume-page) textarea::placeholder {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .form-field input::placeholder,
+body:not(.resume-page) .form-field textarea::placeholder {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .form-error,
+body:not(.resume-page) .form-status.is-error {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .form-status:not(.is-error) {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) ::selection {
+  color: var(--text-main-heading);
+}
+
+body[data-page="home"] .brand-name,
+body[data-page="home"] .destination-name {
+  color: var(--text-section-heading);
+}
+
+body[data-page="home"] .digital-world,
+body[data-page="home"] .world-stage,
+body[data-page="home"] .destination-nav,
+body[data-page="home"] .home-projects,
+body[data-page="home"] .exhibition-content {
+  color: var(--text-body);
+}
+
+body[data-page="home"] .opening-copy h1,
+body[data-page="home"] .opening-copy h1 span {
+  color: var(--text-main-heading);
+}
+
+body[data-page="home"] .world-heading h2,
+body[data-page="home"] .exhibition-heading h2 {
+  color: var(--text-section-heading);
+}
+
+body[data-page="home"] .brand-mark,
+body[data-page="home"] .opening-copy h1 em,
+body[data-page="home"] .world-heading h2 span,
+body[data-page="home"] .exhibition-heading h2 span,
+body[data-page="home"] .destination-index span,
+body[data-page="home"] .exhibit-link {
+  color: var(--text-highlight);
+}
+
+body[data-page="home"] .opening-kicker span:first-child,
+body[data-page="home"] .opening-role span,
+body[data-page="home"] .exhibit-copy h3 a,
+body[data-page="home"] .destination-subtitle span,
+body[data-page="home"] .destination-enter span,
+body[data-page="home"] .opening-skip span,
+body[data-page="home"] .entry-arrow,
+body[data-page="home"] .opening-socials a span,
+body[data-page="home"] .exhibit-link span {
+  color: var(--text-highlight);
+}
+
+body[data-page="home"] .opening-kicker-divider,
+body[data-page="home"] .world-kicker span,
+body[data-page="home"] .world-coordinate span,
+body[data-page="home"] .opening-coordinate span,
+body[data-page="home"] .exhibition-intro-row,
+body[data-page="home"] .exhibition-intro-row span,
+body[data-page="home"] .exhibition-intro-row b,
+body[data-page="home"] .exhibit-visual-label,
+body[data-page="home"] .exhibit-index,
+body[data-page="home"] .exhibit-index span,
+body[data-page="home"] .exhibit-visual-label span,
+body[data-page="home"] .project-exhibition-track {
+  color: var(--text-label);
+}
+
+body[data-page="home"] .experience-entry,
+body[data-page="home"] .opening-skip,
+body[data-page="home"] .destination-enter {
+  color: var(--text-navigation);
+}
+
+body[data-page="home"] .experience-entry:hover,
+body[data-page="home"] .opening-skip:hover,
+body[data-page="home"] .destination-link:hover .destination-enter {
+  color: var(--text-hover);
+}
+
+body[data-page="home"] .exhibit-copy h3 {
+  color: var(--text-section-heading);
+}
+
+body[data-page="home"] .destination-link:hover .destination-name,
+body[data-page="home"] .destination-link:focus-visible .destination-name,
+body[data-page="home"] .destination-item.is-selected .destination-name,
+body[data-page="home"] .destination-link:hover .destination-index,
+body[data-page="home"] .destination-link:focus-visible .destination-index,
+body[data-page="home"] .destination-link:hover .destination-enter,
+body[data-page="home"] .destination-link:focus-visible .destination-enter {
+  color: var(--text-hover);
+}
+
+body[data-page="home"] .menu-toggle {
+  color: var(--text-navigation);
+}
+
+body[data-page="home"] .menu-toggle span {
+  background: var(--text-navigation);
+}
+
+body:not(.resume-page) .footer-copy,
+body:not(.resume-page) .site-footer {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .footer-copy strong {
+  color: var(--text-section-heading);
+}
+
+body:not(.resume-page) .site-footer .footer-copy span,
+body:not(.resume-page) .site-footer .footer-copy small {
+  color: var(--text-supporting);
+}
+
+body:not(.resume-page) .project-filter,
+body:not(.resume-page) .filter-button,
+body:not(.resume-page) .modal-close {
+  color: var(--text-navigation);
+}
+
+body:not(.resume-page) .project-filter:hover,
+body:not(.resume-page) .filter-button:hover,
+body:not(.resume-page) .modal-close:hover,
+body:not(.resume-page) .back-to-top:hover,
+body:not(.resume-page) .email-app-button:hover {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .email-app-button {
+  color: var(--text-navigation);
+}
+
+body:not(.resume-page) .email-app-button span {
+  color: var(--text-highlight);
+}
+
+body:not(.resume-page) .email-app-button:hover span {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .emergency-panel strong {
+  color: var(--text-section-heading);
+}
+
+body.resume-page .resume-toolbar a,
+body.resume-page .resume-sidebar-section > a {
+  color: var(--text-navigation);
+}
+
+body.resume-page .resume-toolbar a:hover {
+  color: var(--text-hover);
+}
+
+body.resume-page .resume-toolbar button {
+  color: var(--text-navigation);
+}
+
+body.resume-page .resume-sidebar,
+body.resume-page .resume-sidebar h1 {
+  color: var(--text-main-heading);
+}
+
+body.resume-page .resume-sidebar-section > h2,
+body.resume-page .resume-skill-group h3 {
+  color: var(--text-section-heading);
+}
+
+body.resume-page .resume-sidebar-role,
+body.resume-page .resume-sidebar-section > a small {
+  color: var(--text-highlight);
+}
+
+body.resume-page .resume-skill-group p {
+  color: var(--text-body);
+}
+
+/* Use warm dark ink on the light printable sheet to preserve readable contrast. */
+body.resume-page .resume-main {
+  color: #4D463D;
+}
+
+body.resume-page .resume-main h2,
+body.resume-page .resume-main h3,
+body.resume-page .resume-main strong {
+  color: #433B32;
+}
+
+body.resume-page .resume-section > h2 {
+  color: #5C4B3B;
+}
+
+body.resume-page .resume-section > p,
+body.resume-page .resume-education p,
+body.resume-page .resume-project li,
+body.resume-page .resume-project-stack {
+  color: #645B50;
+}
+
+body.resume-page .resume-project-heading a {
+  color: #76583E;
+}
+
+body.resume-page .resume-project-heading a:hover {
+  color: #8B634A;
+}
+
+body[data-page="education"] .education-card-mark {
+  color: rgba(185, 154, 112, .1);
+}
