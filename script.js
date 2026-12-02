@@ -12,14 +12,13 @@ const achievementGrid = document.querySelector("#achievement-grid");
 const resumeProjectList = document.querySelector("#resume-projects");
 const resumeSkillList = document.querySelector("#resume-skills");
 const backToTop = document.querySelector("#back-to-top");
-const doorLinks = document.querySelectorAll(".portfolio-door");
 const modalFocusableSelector = "button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled])";
 let lastFocusedElement = null;
-let doorNavigationTimer = null;
 
 const portfolioData = {
   person: {
     name: "Krishna Prasad Kurmi",
+    firstName: "Krishna",
     email: "itsmekrishna077@gmail.com",
     github: "itskrishna7",
     linkedin: "krishnaprasadkurmi7",
@@ -106,6 +105,24 @@ const renderSkillCards = () => {
   `).join("");
 }
 
+const renderTechnologyMarquee = () => {
+  const rows = document.querySelectorAll("[data-marquee-row]");
+  if (!rows.length) return;
+  const splitAt = Math.ceil(portfolioData.skills.length / 2);
+  const groups = [portfolioData.skills.slice(0, splitAt), portfolioData.skills.slice(splitAt).reverse()];
+  rows.forEach((row, index) => {
+    const skills = groups[index];
+    if (!skills?.length) return;
+    const markup = skills.map((skill) => `
+      <span class="marquee-item">
+        <span class="marquee-item__mark">${skill.icon}</span>
+        <span>${skill.name}</span>
+      </span>
+    `).join("");
+    row.innerHTML = `<span class="marquee-set">${markup}</span><span class="marquee-set">${markup}</span><span class="marquee-set">${markup}</span>`;
+  });
+};
+
 const renderResumeSkills = () => {
   if (!resumeSkillList) return;
   const groups = portfolioData.skills.reduce((result, skill) => {
@@ -144,7 +161,7 @@ const projects = [
     id: "mediverse",
     title: "MediVerse — Hospital Management System",
     categoryLabel: "HOSPITAL OPERATIONS & PATIENT CARE",
-    categories: ["web", "backend"],
+    categories: ["web", "backend", "healthcare"],
     description: "A full-stack hospital operations platform that brings patient care and administrative workflows together, with role-aware workspaces, a patient portal, and operational analytics.",
     problem: "Hospitals coordinate clinical care and administrative work across many teams. MediVerse brings those workflows into one application while protecting sensitive actions with role-based access.",
     technologies: ["React", "TypeScript", "Vite", "Node.js", "REST API", "Prisma", "PostgreSQL", "Neon"],
@@ -153,13 +170,13 @@ const projects = [
     context: "The supplied dashboard screenshot shows the backend unavailable in that environment. Database integration tests, migration recovery, backup/restore, and performance verification remain pending or blocked until documented results are available. No production deployment or ABDM certification is claimed.",
     status: "Backend pending",
     github: "",
-    demo: "",
+    demo: "https://hospital-management-system-pied-sigma.vercel.app/",
     visual: "mediverse",
     featured: true,
     screenshots: [
-      { src: "project-images/mediverse-login.png", alt: "MediVerse secure hospital workspace sign-in page." },
-      { src: "project-images/mediverse-dashboard.png", alt: "MediVerse dark hospital dashboard with role-aware navigation and a message that hospital data is unavailable because the backend is unavailable in this environment." },
-      { src: "project-images/mediverse-patient-portal.png", alt: "MediVerse patient portal account registration form with patient verification details." }
+      { src: "project-images/mediverse-login.webp", alt: "MediVerse secure hospital workspace sign-in page." },
+      { src: "project-images/mediverse-dashboard.webp", alt: "MediVerse dark hospital dashboard with role-aware navigation and a message that hospital data is unavailable because the backend is unavailable in this environment." },
+      { src: "project-images/mediverse-patient-portal.webp", alt: "MediVerse patient portal account registration form with patient verification details." }
     ]
   },
   {
@@ -211,7 +228,7 @@ const projects = [
     github: "",
     demo: "https://smart-print-alpha.vercel.app/",
     visual: "smartprint",
-    screenshots: [{ src: "project-images/smartprint-homepage.png", alt: "SmartPrint customer ordering page with PDF upload, page analysis, and print checkout." }]
+    screenshots: [{ src: "project-images/smartprint-homepage.webp", alt: "SmartPrint customer ordering page with PDF upload, page analysis, and print checkout." }]
   },
   {
     id: "campusly",
@@ -228,7 +245,7 @@ const projects = [
     github: "",
     demo: "https://campusly-eight-mauve.vercel.app/",
     visual: "campusly",
-    screenshots: [{ src: "project-images/campusly-student-management.png", alt: "Campusly student-management dashboard showing student, course, attendance, and fee overview cards." }]
+    screenshots: [{ src: "project-images/campusly-student-management.webp", alt: "Campusly student-management dashboard showing student, course, attendance, and fee overview cards." }]
   },
   {
     id: "studentmate",
@@ -243,13 +260,13 @@ const projects = [
     context: "StudentMate stores records locally in the browser and works offline; data does not automatically sync between devices.",
     status: "Offline-first",
     github: "",
-    demo: "",
+    demo: "https://studentmate-theta.vercel.app/",
     visual: "studentmate",
     featured: true,
     screenshots: [
-      { src: "project-images/studentmate-dashboard.png", alt: "StudentMate dashboard with academic workspace setup and semester performance overview." },
-      { src: "project-images/studentmate-attendance.png", alt: "StudentMate attendance page with date selection and controls for preparing sessions and recording attendance." },
-      { src: "project-images/studentmate-performance.png", alt: "StudentMate academic performance page showing CGPA, academic progress, and semester settings." }
+      { src: "project-images/studentmate-dashboard.webp", alt: "StudentMate dashboard with academic workspace setup and semester performance overview." },
+      { src: "project-images/studentmate-attendance.webp", alt: "StudentMate attendance page with date selection and controls for preparing sessions and recording attendance." },
+      { src: "project-images/studentmate-performance.webp", alt: "StudentMate academic performance page showing CGPA, academic progress, and semester settings." }
     ]
   },
   {
@@ -267,7 +284,7 @@ const projects = [
     github: "",
     demo: "https://resume-analyzer-gamma-rouge.vercel.app/",
     visual: "elevix",
-    screenshots: [{ src: "project-images/elevix-resume-analyzer.png", alt: "Elevix resume-analysis dashboard with resume upload and evidence-based career insights." }]
+    screenshots: [{ src: "project-images/elevix-resume-analyzer.webp", alt: "Elevix resume-analysis dashboard with resume upload and evidence-based career insights." }]
   },
   {
     id: "mindspace",
@@ -284,14 +301,14 @@ const projects = [
     github: "",
     demo: "https://personal-task-manager-five-pink.vercel.app/",
     visual: "mindspace",
-    screenshots: [{ src: "project-images/mindspace-productivity.png", alt: "MINDSPACE productivity dashboard with task progress, focus streaks, and weekly insights." }]
+    screenshots: [{ src: "project-images/mindspace-productivity.webp", alt: "MINDSPACE productivity dashboard with task progress, focus streaks, and weekly insights." }]
   }
 ];
 
-const createProjectVisual = (visual, screenshots = []) => {
+const createProjectVisual = (visual, screenshots = [], screenshotIndex = 0) => {
   if (screenshots.length) {
-    const [screenshot] = screenshots;
-    return `<div class="project-preview project-preview--screenshot"><img src="${screenshot.src}" alt="${screenshot.alt}" loading="lazy"></div>`;
+    const screenshot = screenshots[screenshotIndex] ?? screenshots[0];
+    return `<div class="project-preview project-preview--screenshot"><img src="${screenshot.src}" alt="${screenshot.alt}" loading="lazy" decoding="async"></div>`;
   }
   if (visual === "emergency") {
     return `<div class="project-preview project-preview--emergency" aria-hidden="true"><div class="map-grid"></div><span class="map-route"></span><span class="map-marker marker-ambulance">✚</span><span class="map-marker marker-hospital">+</span><span class="map-marker marker-hospital marker-hospital-two">+</span><div class="emergency-panel"><small>LIVE RESPONSE</small><strong>3 ACTIVE CASES</strong><i></i><i></i><i></i></div></div>`;
@@ -311,20 +328,43 @@ const createProjectLinks = (project, compact = false) => {
 
 const renderFeaturedProjects = () => {
   if (!homeFeaturedProjects) return;
-  const featuredProjects = projects.filter((project) => project.featured);
-  const selectedProjects = [...featuredProjects, ...projects.filter((project) => !project.featured)].slice(0, 2);
-  homeFeaturedProjects.innerHTML = selectedProjects.map((project) => `
-    <article class="home-project-card">
-      <div class="home-project-preview">${createProjectVisual(project.visual, project.screenshots)}</div>
-      <div class="home-project-info">
-        <p class="project-type">${project.categoryLabel}</p>
-        <h3><a href="/projects#${project.id}">${project.title}</a></h3>
-        <p>${project.description}</p>
-        <div class="tags">${project.technologies.slice(0, 3).map((technology) => `<span>${technology}</span>`).join("")}</div>
-        <a class="text-link" href="/projects#${project.id}">Project details <span aria-hidden="true">↗</span></a>
-      </div>
-    </article>
-  `).join("");
+  const exhibitionIds = ["mediverse", "studentmate"];
+  const selectedProjects = projects.filter((project) => exhibitionIds.includes(project.id));
+  homeFeaturedProjects.innerHTML = selectedProjects.map((project, index) => {
+    const screenshotIndex = project.id === "mediverse" ? 1 : 0;
+    const screenshots = project.screenshots ?? [];
+    const previewScreenshots = screenshots.length
+      ? [screenshots[screenshotIndex] ?? screenshots[0], ...screenshots.filter((_, screenshotPosition) => screenshotPosition !== screenshotIndex)].slice(0, 3)
+      : [];
+    const exhibitPreview = previewScreenshots.length
+      ? `<div class="exhibit-screen">${previewScreenshots.map((screenshot, screenshotPosition) => `
+          <div class="exhibit-monitor ${screenshotPosition === 0 ? "exhibit-monitor--primary" : `exhibit-monitor--detail exhibit-monitor--detail-${screenshotPosition}`}">
+            <img src="${screenshot.src}" alt="${screenshot.alt}" loading="lazy" decoding="async">
+          </div>
+        `).join("")}</div>`
+      : `<div class="exhibit-screen">${createProjectVisual(project.visual, project.screenshots, screenshotIndex)}</div>`;
+    const highlights = project.features?.slice(0, 2) ?? [];
+    return `
+      <article class="exhibit-project" data-exhibit-number="0${index + 1}">
+        <div class="exhibit-visual">
+          <div class="exhibit-visual-label"><span>INTERFACE STUDY</span><span>0${index + 1} / 02</span></div>
+          ${exhibitPreview}
+          <span class="exhibit-corner exhibit-corner--top" aria-hidden="true"></span>
+          <span class="exhibit-corner exhibit-corner--bottom" aria-hidden="true"></span>
+          <span class="exhibit-visual-caption">${project.id === "mediverse" ? "CLINICAL OPERATIONS / DASHBOARD" : "ACADEMIC PLANNING / OVERVIEW"}</span>
+        </div>
+        <div class="exhibit-copy">
+          <p class="project-type">${project.categoryLabel}</p>
+          <p class="exhibit-index">SYSTEM / 0${index + 1}<span>—</span>PORTFOLIO EXHIBITION</p>
+          <h3><a href="projects.html#${project.id}" data-scene-link>${project.title}</a></h3>
+          <p class="exhibit-description">${project.description}</p>
+          ${highlights.length ? `<ul class="exhibit-highlights">${highlights.map((highlight) => `<li>${highlight}</li>`).join("")}</ul>` : ""}
+          <div class="tags">${project.technologies.slice(0, 5).map((technology) => `<span>${technology}</span>`).join("")}</div>
+          <a class="exhibit-link" href="projects.html#${project.id}" data-scene-link>Explore project details <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    `;
+  }).join("");
 };
 
 const renderResumeProjects = () => {
@@ -375,6 +415,7 @@ const openProjectModal = (projectId, trigger) => {
     image.src = screenshot.src;
     image.alt = screenshot.alt;
     image.loading = "lazy";
+    image.decoding = "async";
     figure.append(image);
     screenshotContainer.append(figure);
   });
@@ -410,6 +451,7 @@ const closeProjectModal = () => {
 renderFeaturedProjects();
 renderPortfolioFields();
 renderSkillCards();
+renderTechnologyMarquee();
 renderResumeSkills();
 renderResumeProjects();
 renderProjects();
@@ -461,30 +503,6 @@ menuToggle?.addEventListener("click", () => {
 
 navLinks?.querySelectorAll("a").forEach((link) => {
   link.addEventListener("click", closeMobileNavigation);
-});
-
-const resetDoorNavigation = () => {
-  if (doorNavigationTimer !== null) {
-    window.clearTimeout(doorNavigationTimer);
-    doorNavigationTimer = null;
-  }
-  doorLinks.forEach((link) => link.classList.remove("is-opening"));
-};
-
-window.addEventListener("pageshow", resetDoorNavigation);
-resetDoorNavigation();
-
-doorLinks.forEach((link) => {
-  link.addEventListener("click", (event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    event.preventDefault();
-    if ([...doorLinks].some((door) => door.classList.contains("is-opening"))) return;
-    link.classList.add("is-opening");
-    doorNavigationTimer = window.setTimeout(() => {
-      doorNavigationTimer = null;
-      window.location.assign(link.href);
-    }, 720);
-  });
 });
 
 document.addEventListener("keydown", (event) => {
@@ -620,3 +638,187 @@ emailAppButton?.addEventListener("click", () => {
   const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
   window.location.href = `mailto:itsmekrishna077@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
+
+const digitalWorld = document.querySelector("#digital-world");
+const worldTitle = document.querySelector("#world-title");
+const routeTransition = document.querySelector("#scene-transition");
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let activeSceneTransition = false;
+let experienceTransitionTimer = 0;
+let experienceScrollFrame = 0;
+
+const landingTitle = document.querySelector("#hero-title");
+if (landingTitle && !prefersReducedMotion.matches) {
+  let letterIndex = 0;
+  landingTitle.querySelectorAll("[data-title-line]").forEach((line, lineIndex) => {
+    if (lineIndex > 0) letterIndex += 1;
+    const characters = document.createDocumentFragment();
+    for (const character of line.textContent ?? "") {
+      if (character === " ") {
+        characters.appendChild(document.createTextNode(character));
+        letterIndex += 1;
+        continue;
+      }
+
+      const letter = document.createElement("span");
+      letter.className = "opening-title-letter";
+      letter.textContent = character;
+      letter.style.setProperty("--title-delay", `${260 + letterIndex * 54}ms`);
+      characters.appendChild(letter);
+      letterIndex += 1;
+    }
+    line.replaceChildren(characters);
+  });
+}
+
+document.querySelectorAll("[data-enter-experience]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    if (
+      !digitalWorld ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) return;
+
+    if (link.classList.contains("opening-skip")) {
+      if (activeSceneTransition && !experienceTransitionTimer) {
+        event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      if (routeTransition?.classList.contains("is-opening-active")) {
+        routeTransition.classList.remove("is-opening-active");
+        document.dispatchEvent(new CustomEvent("portfolio:transition-end"));
+      }
+      if (experienceTransitionTimer) window.clearTimeout(experienceTransitionTimer);
+      if (experienceScrollFrame) window.cancelAnimationFrame(experienceScrollFrame);
+      experienceTransitionTimer = 0;
+      experienceScrollFrame = 0;
+      activeSceneTransition = false;
+      const target = window.scrollY + digitalWorld.getBoundingClientRect().top;
+      window.history.pushState(null, "", "#digital-world");
+      const previousScrollBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = "auto";
+      window.scrollTo(0, target);
+      document.documentElement.style.scrollBehavior = previousScrollBehavior;
+      worldTitle?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (activeSceneTransition || routeTransition?.classList.contains("is-opening-active")) {
+      event.preventDefault();
+      return;
+    }
+
+    event.preventDefault();
+    digitalWorld.classList.add("is-entered");
+    if (prefersReducedMotion.matches) {
+      digitalWorld.scrollIntoView({ behavior: "auto", block: "start" });
+      worldTitle?.focus({ preventScroll: true });
+      return;
+    }
+
+    activeSceneTransition = true;
+    const originX = window.innerWidth * 0.68;
+    const originY = window.innerHeight * 0.52;
+    routeTransition?.classList.add("is-opening-active");
+    document.dispatchEvent(new CustomEvent("portfolio:transition-start", {
+      detail: { kind: "awakening", originX, originY, duration: 920 }
+    }));
+    experienceScrollFrame = window.requestAnimationFrame(() => {
+      experienceScrollFrame = 0;
+      digitalWorld.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    experienceTransitionTimer = window.setTimeout(() => {
+      routeTransition?.classList.remove("is-opening-active");
+      document.dispatchEvent(new CustomEvent("portfolio:transition-end"));
+      activeSceneTransition = false;
+      experienceTransitionTimer = 0;
+      worldTitle?.focus({ preventScroll: true });
+    }, 980);
+  });
+});
+
+if (digitalWorld && "IntersectionObserver" in window) {
+  const worldRevealObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      digitalWorld.classList.add("is-visible");
+      worldRevealObserver.disconnect();
+    }
+  }, { threshold: 0.12 });
+  worldRevealObserver.observe(digitalWorld);
+} else {
+  digitalWorld?.classList.add("is-visible");
+}
+
+document.querySelectorAll("[data-scene-link]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || prefersReducedMotion.matches) return;
+    if (activeSceneTransition || routeTransition?.classList.contains("is-active")) {
+      event.preventDefault();
+      return;
+    }
+
+    event.preventDefault();
+    activeSceneTransition = true;
+    const destinationId = link.dataset.worldDestination;
+    let transitionDuration = routeTransition ? 280 : 0;
+    if (destinationId && routeTransition) {
+      transitionDuration = 760;
+      const item = link.closest(".destination-item");
+      const bounds = link.getBoundingClientRect();
+      const originX = bounds.left + bounds.width / 2;
+      const originY = bounds.top + bounds.height / 2;
+      const halo = item ? getComputedStyle(item).getPropertyValue("--destination-halo").trim() : "";
+      routeTransition.style.setProperty("--route-origin-x", `${originX}px`);
+      routeTransition.style.setProperty("--route-origin-y", `${originY}px`);
+      if (halo) routeTransition.style.setProperty("--route-halo", halo);
+      item?.classList.add("is-selected");
+      routeTransition.classList.add("is-destination-active");
+      document.dispatchEvent(new CustomEvent("portfolio:transition-start", {
+        detail: { kind: "portal", originX, originY, duration: transitionDuration }
+      }));
+      document.dispatchEvent(new CustomEvent("portfolio:destination-select", { detail: { id: destinationId } }));
+    }
+
+    routeTransition?.classList.add("is-active");
+    let navigationStarted = false;
+    const navigate = () => {
+      if (navigationStarted) return;
+      navigationStarted = true;
+      routeTransition?.removeEventListener("animationend", finishOnAnimation);
+      window.location.assign(link.href);
+    };
+    const finishOnAnimation = (event) => {
+      if (event.target === routeTransition && event.animationName === "destination-portal-expand") navigate();
+    };
+    if (routeTransition && destinationId) routeTransition.addEventListener("animationend", finishOnAnimation);
+    window.setTimeout(navigate, transitionDuration + (routeTransition && destinationId ? 120 : 0));
+  });
+});
+
+if (digitalWorld) {
+  document.addEventListener("visibilitychange", () => {
+    document.body.classList.toggle("page-is-hidden", document.hidden);
+  });
+}
+
+const cinematicProgress = document.querySelector(".cinematic-progress > span");
+if (cinematicProgress) {
+  let progressFrame = 0;
+  const updateProgress = () => {
+    const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
+    cinematicProgress.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+    progressFrame = 0;
+  };
+  const scheduleProgressUpdate = () => {
+    if (!progressFrame) progressFrame = window.requestAnimationFrame(updateProgress);
+  };
+  window.addEventListener("scroll", scheduleProgressUpdate, { passive: true });
+  window.addEventListener("resize", scheduleProgressUpdate, { passive: true });
+  scheduleProgressUpdate();
+}

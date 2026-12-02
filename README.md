@@ -2,6 +2,8 @@
 
 A responsive personal portfolio website for Krishna Prasad Kurmi, a Computer Science and Engineering student exploring backend development, C++, Data Structures and Algorithms, and MongoDB-backed project work.
 
+The visual system uses a cinematic, dark editorial direction with Space Grotesk, Inter, and JetBrains Mono typography, warm accent details, and an immersive home experience called Beyond the Interface. The homepage uses a self-contained WebGL architectural environment, five spatial destinations, and a curated project exhibition, with a static SVG/CSS fallback when WebGL is unavailable. The renderer adds no third-party dependency and remains compatible with the site's self-only script policy. Inner pages retain their existing layouts, and the skills page includes a CSS technology marquee.
+
 ## Built With
 
 - HTML
@@ -10,9 +12,11 @@ A responsive personal portfolio website for Krishna Prasad Kurmi, a Computer Sci
 
 No framework, build step, or backend service is required.
 
+Portfolio-facing photos and project screenshots use optimized WebP copies; the original PNG assets are retained in the repository.
+
 ## Website Pages
 
-- `index.html` — Home, profile introduction, selected projects, and social links
+- `index.html` — Cinematic opening, interactive spatial destinations, project exhibition, and social links
 - `about.html` — Background, interests, and development approach
 - `skills.html` — Programming, web, database, and developer-tool skills
 - `projects.html` — Project portfolio, category filters, and accessible project details
@@ -20,7 +24,7 @@ No framework, build step, or backend service is required.
 - `contact.html` — Contact details, generated résumé link, and Formspree-powered contact form
 - `resume.html` — Portfolio-backed résumé with print and Save as PDF support
 
-Every page uses the shared responsive Bento Grid styling and a consistent navigation bar with regular HTML page links.
+Every page uses the shared responsive design system and navigation. On the homepage, the spatial destinations link directly to the existing About, Skills, Projects, Education, and Contact pages; the conventional header navigation remains available as a fallback.
 
 ## Keeping the Résumé Current
 
