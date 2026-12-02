@@ -45,12 +45,12 @@
         float radius = length(gl_PointCoord - vec2(0.5));
         float core = 1.0 - smoothstep(0.02, 0.22, radius);
         float halo = 1.0 - smoothstep(0.12, 0.5, radius);
-        edge = clamp(core * 0.68 + halo * (0.08 + vGlow * 0.24), 0.0, 1.0);
+        edge = clamp(core * 0.78 + halo * (0.08 + vGlow * 0.18), 0.0, 1.0);
       } else if (vGlow > 0.5) {
         float progress = fract(uTime * 0.065 + vGlow - 1.0);
         float pulse = 1.0 - smoothstep(0.0, 0.12, abs(vProgress - progress));
-        color = mix(color, vec3(0.851, 0.718, 0.494), pulse * 0.62);
-        alpha += pulse * 0.22;
+        color = mix(color, vec3(0.851, 0.718, 0.494), pulse * 0.44);
+        alpha += pulse * 0.1;
       }
       gl_FragColor = vec4(color, alpha * edge);
     }`;
@@ -154,8 +154,8 @@
   ];
   const MAX_PARTICLES = 520;
   const MOBILE_PARTICLES = 180;
-  const MAX_CONNECTIONS = 820;
-  const MOBILE_CONNECTIONS = 300;
+  const MAX_CONNECTIONS = 640;
+  const MOBILE_CONNECTIONS = 210;
   const CAMERA_EYE_Z = 14;
   const CAMERA_TARGET_Z = -9;
   const MIN_DEPTH = 11;
@@ -164,7 +164,7 @@
   const particles = Array.from({ length: MAX_PARTICLES }, (_, i) => {
     const seed = i + 1;
     const hue = random(seed + 13);
-    const colorIndex = hue < 0.44 ? 0 : hue < 0.70 ? 2 : hue < 0.84 ? 4 : hue < 0.94 ? 1 : 3;
+    const colorIndex = hue < 0.28 ? 0 : hue < 0.51 ? 2 : hue < 0.76 ? 4 : hue < 0.91 ? 1 : 3;
     const glowRoll = random(seed + 17);
     const depth = MIN_DEPTH + random(seed + 2) * (MAX_DEPTH - MIN_DEPTH);
     return {
@@ -178,9 +178,9 @@
       driftX: 0.022 + random(seed + 9) * 0.052,
       driftY: 0.018 + random(seed + 10) * 0.048,
       driftZ: 0.28 + random(seed + 11) * 0.92,
-      size: 0.55 + random(seed + 12) * 0.95,
-      alpha: 0.48 + random(seed + 14) * 0.36,
-      glow: glowRoll > 0.91 ? 1 : glowRoll > 0.79 ? 0.55 : 0,
+      size: 0.76 + random(seed + 12) * 1.02,
+      alpha: 0.56 + random(seed + 14) * 0.36,
+      glow: glowRoll > 0.95 ? 1 : glowRoll > 0.84 ? 0.52 : 0,
       color: particlePalette[colorIndex],
       reflection: particlePalette[(colorIndex + 2) % particlePalette.length],
       currentX: 0,
@@ -297,7 +297,7 @@
       const accentMix = transitionStrength * 0.2;
       particle.depthDistance = eye[2] - z;
       particle.foreground = foreground;
-      particle.connectionRadius = clamp(particle.depthDistance * 0.085 + 0.55, 1.5, 4.8);
+      particle.connectionRadius = clamp(particle.depthDistance * 0.06 + 0.3, 1.05, 3.35);
       particle.currentX = x;
       particle.currentY = y;
       particle.currentZ = z;
@@ -308,7 +308,7 @@
         const reflected = particle.color[channel] + (particle.reflection[channel] - particle.color[channel]) * reflectionMix;
         particleData[offset + 3 + channel] = reflected + (accent[channel] - reflected) * accentMix;
       }
-      particleData[offset + 6] = particle.alpha * (0.44 + foreground * 0.56) * (0.92 + shimmer * 0.08) * (1 + transitionStrength * 0.22);
+      particleData[offset + 6] = particle.alpha * (0.52 + foreground * 0.48) * (0.92 + shimmer * 0.08) * (1 + transitionStrength * 0.22);
       particleData[offset + 7] = particle.size * (0.82 + foreground * 0.85) * (1 + transitionStrength * 0.12);
       particleData[offset + 8] = particle.glow * (0.45 + foreground * 0.55);
       particleData[offset + 9] = 0;
@@ -350,7 +350,7 @@
               if (distance >= radius) continue;
               const proximity = 1 - distance / radius;
               const fade = proximity * proximity * (3 - 2 * proximity);
-              const alpha = fade * (0.46 + Math.min(a.foreground, b.foreground) * 0.22 + transitionStrength * 0.18);
+              const alpha = fade * (0.12 + Math.min(a.foreground, b.foreground) * 0.22 + transitionStrength * 0.18);
               const colorA = a.color;
               const colorB = b.color;
               const pulseSelected = (i * 17 + j * 31) % 5 === 0 || (transitionStrength > 0.35 && (i + j) % 3 === 0);

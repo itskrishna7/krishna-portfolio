@@ -4207,8 +4207,8 @@ body:not(.resume-page) {
   --ink: #F4EDE4;
   --body-text: #F4EDE4;
   --muted: #B8B5B0;
-  --line: rgba(217, 183, 126, .18);
-  --accent: #D9B77E;
+  --line: rgba(198, 165, 116, .18);
+  --accent: #C6A574;
   --accent-soft: rgba(217, 183, 126, .12);
   --shadow: var(--cd-shadow);
   background:
@@ -4541,24 +4541,24 @@ body[data-page="home"] {
   --paper: #35151F;
   --surface: #142238;
   --card: #19474A;
-  --ink: #F4EDE4;
-  --muted: #B8B5B0;
+  --ink: #E0D2BE;
+  --muted: #A49C91;
   --line: rgba(217, 183, 126, .18);
   --accent: #D9B77E;
   --world-bg: #35151F;
-  --world-text: #F4EDE4;
-  --world-muted: #B8B5B0;
-  --world-accent: #D9B77E;
+  --world-text: #E0D2BE;
+  --world-muted: #A49C91;
+  --world-accent: #63C4C5;
   --world-violet: #50D6E8;
   --world-blue: #50D6E8;
   --world-coral: #F07888;
   --world-teal: #50D6E8;
-  --world-highlight: #D9B77E;
+  --world-highlight: #C6A574;
   background:
     radial-gradient(circle at 78% 15%, rgba(80, 214, 232, .12), transparent 34rem),
     radial-gradient(circle at 18% 62%, rgba(240, 120, 136, .10), transparent 30rem),
     linear-gradient(145deg, #35151F 0%, #142238 48%, #102F32 100%);
-  color: #F4EDE4;
+  color: #BDB5A9;
 }
 
 body[data-page="home"] .site-header {
@@ -4580,23 +4580,23 @@ body[data-page="home"] .brand-name,
 body[data-page="home"] .opening-copy h1,
 body[data-page="home"] .opening-copy h1 span,
 body[data-page="home"] .world-heading h2 {
-  color: #F4EDE4;
+  color: #E0D2BE;
 }
 
 body[data-page="home"] .opening-copy h1 em,
 body[data-page="home"] .world-heading h2 span {
-  color: #D9B77E;
+  color: #C6A574;
 }
 
 body[data-page="home"] .opening-scene {
-  background: linear-gradient(90deg, rgba(53, 21, 31, .64), rgba(20, 34, 56, .38) 44%, rgba(16, 47, 50, .08));
+  background: linear-gradient(90deg, rgba(53, 21, 31, .78), rgba(20, 34, 56, .48) 44%, rgba(16, 47, 50, .14));
 }
 
 body[data-page="home"] .opening-scene::before {
   background:
-    radial-gradient(circle at 82% 24%, rgba(80, 214, 232, .1), transparent 28rem),
-    radial-gradient(circle at 74% 74%, rgba(240, 120, 136, .08), transparent 26rem),
-    linear-gradient(90deg, rgba(53, 21, 31, .24), rgba(20, 34, 56, .15) 48%, rgba(16, 47, 50, .03));
+    radial-gradient(circle at 82% 24%, rgba(80, 214, 232, .07), transparent 28rem),
+    radial-gradient(circle at 74% 74%, rgba(240, 120, 136, .05), transparent 26rem),
+    linear-gradient(90deg, rgba(53, 21, 31, .22), rgba(20, 34, 56, .12) 48%, rgba(16, 47, 50, .04));
 }
 
 body[data-page="home"].spatial-scene-ready .architecture-fallback { opacity: 0; }
@@ -4609,20 +4609,20 @@ body[data-page="home"] .project-exhibition {
   background:
     radial-gradient(circle at 78% 18%, rgba(80, 214, 232, .08), transparent 34rem),
     radial-gradient(circle at 18% 68%, rgba(240, 120, 136, .06), transparent 28rem),
-    linear-gradient(145deg, rgba(53, 21, 31, .62), rgba(20, 34, 56, .62) 52%, rgba(16, 47, 50, .6));
-  color: #F4EDE4;
+    linear-gradient(145deg, rgba(53, 21, 31, .72), rgba(20, 34, 56, .72) 52%, rgba(16, 47, 50, .7));
+  color: #BDB5A9;
 }
 
 body[data-page="home"] .destination-item {
   --destination-primary: #D9B77E;
   --destination-readable: #D9B77E;
   --destination-halo: rgba(80, 214, 232, .18);
-  background: rgba(20, 34, 56, .48);
+  background: rgba(20, 34, 56, .6);
   backdrop-filter: blur(8px);
 }
 
 body[data-page="home"] .destination-link {
-  color: #F4EDE4;
+  color: #BDB5A9;
 }
 
 body[data-page="home"] .destination-subtitle,
@@ -4630,7 +4630,7 @@ body[data-page="home"] .destination-enter,
 body[data-page="home"] .opening-intro,
 body[data-page="home"] .opening-role,
 body[data-page="home"] .world-intro {
-  color: #B8B5B0;
+  color: #BDB5A9;
 }
 
 body[data-page="home"] .destination-item:nth-child(1) { --destination-primary:#D9B77E; --destination-readable:#F07888; --destination-halo:rgba(240,120,136,.18); }
@@ -4659,27 +4659,30 @@ body[data-page="home"] .scene-transition.is-opening-active {
 
 body[data-page="home"] .site-footer {
   border-top-color: rgba(217, 183, 126, .16);
-  background: transparent;
-  color: #F4EDE4;
+  background: linear-gradient(180deg, rgba(20, 34, 56, .16), rgba(9, 10, 12, .32));
+  color: #A49C91;
 }
 
 /* Shared text hierarchy for the dark portfolio pages. */
 :root {
-  --text-main-heading: #D6C5AE;
-  --text-section-heading: #C2B6A5;
-  --text-body: #AAA39A;
-  --text-supporting: #A49B90;
-  --text-description: #B0A698;
-  --text-label: #958B80;
-  --text-highlight: #B99A70;
-  --text-navigation: #C5BCAF;
-  --text-hover: #C58C78;
+  --text-main-heading: #E0D2BE;
+  --text-section-heading: #D0C1AA;
+  --text-body: #BDB5A9;
+  --text-supporting: #A49C91;
+  --text-description: #A49C91;
+  --text-label: #8F918F;
+  --text-highlight: #C6A574;
+  --text-navigation: #BDB5A9;
+  --text-hover: #63C4C5;
 }
 
 body:not(.resume-page) {
   --body-text: var(--text-body);
   --muted: var(--text-supporting);
   --world-text: var(--text-main-heading);
+  --world-muted: var(--text-supporting);
+  --world-accent: var(--text-hover);
+  --world-highlight: var(--text-highlight);
   color: var(--text-body);
 }
 
@@ -4703,15 +4706,23 @@ body:not(.resume-page) dt {
 
 body:not(.resume-page) .gradient-text,
 body:not(.resume-page) .highlight,
-body:not(.resume-page) .contact-item strong,
 body:not(.resume-page) .contact-details-card h3 span,
 body:not(.resume-page) .project-info h3 span,
-body:not(.resume-page) .text-link span,
 body:not(.resume-page) .profile-card b,
-body:not(.resume-page) .emergency-panel small,
 body:not(.resume-page) .store-header span,
+body:not(.resume-page) .contact-item > b,
+body:not(.resume-page) .contact-resume-card > b {
+  color: var(--text-highlight);
+}
+
+body:not(.resume-page) .contact-item strong,
+body:not(.resume-page) .footer-copy strong,
+body:not(.resume-page) .emergency-panel strong {
+  color: var(--text-section-heading);
+}
+
+body:not(.resume-page) .text-link span,
 body:not(.resume-page) .achievement-card-icon,
-body:not(.resume-page) .marquee-item__mark,
 body:not(.resume-page) .back-to-top,
 body:not(.resume-page) .journey-marker,
 body:not(.resume-page) .growth-marker,
@@ -4723,11 +4734,14 @@ body:not(.resume-page) .skill-card-icon,
 body:not(.resume-page) .home-highlight-card > span,
 body:not(.resume-page) .achievement-empty-icon,
 body:not(.resume-page) .contact-item-icon,
-body:not(.resume-page) .contact-item > b,
-body:not(.resume-page) .contact-resume-card > b,
 body:not(.resume-page) .contact-resume-icon,
-body:not(.resume-page) .status-badge {
-  color: var(--text-highlight);
+body:not(.resume-page) .marquee-item__mark {
+  color: var(--text-hover);
+}
+
+body:not(.resume-page) .status-badge,
+body:not(.resume-page) .emergency-panel small {
+  color: var(--text-supporting);
 }
 
 body:not(.resume-page) .marquee-item {
@@ -4921,21 +4935,26 @@ body[data-page="home"] .brand-mark,
 body[data-page="home"] .opening-copy h1 em,
 body[data-page="home"] .world-heading h2 span,
 body[data-page="home"] .exhibition-heading h2 span,
-body[data-page="home"] .destination-index span,
-body[data-page="home"] .exhibit-link {
+body[data-page="home"] .destination-index span {
   color: var(--text-highlight);
 }
 
-body[data-page="home"] .opening-kicker span:first-child,
-body[data-page="home"] .opening-role span,
-body[data-page="home"] .exhibit-copy h3 a,
-body[data-page="home"] .destination-subtitle span,
+body[data-page="home"] .exhibit-link,
+body[data-page="home"] .exhibit-link span,
 body[data-page="home"] .destination-enter span,
 body[data-page="home"] .opening-skip span,
 body[data-page="home"] .entry-arrow,
-body[data-page="home"] .opening-socials a span,
-body[data-page="home"] .exhibit-link span {
+body[data-page="home"] .opening-socials a span {
+  color: var(--text-hover);
+}
+
+body[data-page="home"] .opening-kicker span:first-child,
+body[data-page="home"] .destination-subtitle span {
   color: var(--text-highlight);
+}
+
+body[data-page="home"] .opening-role span {
+  color: var(--text-hover);
 }
 
 body[data-page="home"] .opening-kicker-divider,
@@ -4967,6 +4986,24 @@ body[data-page="home"] .destination-link:hover .destination-enter {
 
 body[data-page="home"] .exhibit-copy h3 {
   color: var(--text-section-heading);
+}
+
+body[data-page="home"] .exhibit-copy h3 a {
+  color: var(--text-section-heading);
+}
+
+body[data-page="home"] .exhibit-copy h3 a:hover,
+body[data-page="home"] .exhibit-copy h3 a:focus-visible {
+  color: var(--text-hover);
+}
+
+body[data-page="home"] .opening-role,
+body[data-page="home"] .opening-intro,
+body[data-page="home"] .world-intro,
+body[data-page="home"] .exhibition-intro-row p,
+body[data-page="home"] .exhibit-description,
+body[data-page="home"] .exhibit-highlights li {
+  color: var(--text-body);
 }
 
 body[data-page="home"] .destination-link:hover .destination-name,
