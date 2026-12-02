@@ -138,15 +138,15 @@ body[data-page]:not([data-page="home"])::before {
   content: "";
   opacity: 0;
   pointer-events: none;
-  animation: destination-atmosphere 1.05s ease-out both;
+  animation: destination-atmosphere .62s ease-out both;
 }
 body[data-page]:not([data-page="home"]) main.page-content > section {
-  animation: destination-materialize .76s cubic-bezier(.2, .7, .2, 1) both;
+  animation: destination-materialize .48s cubic-bezier(.2, .7, .2, 1) both;
 }
-body[data-page]:not([data-page="home"]) main.page-content > section:nth-of-type(2) { animation-delay: .12s; }
-body[data-page]:not([data-page="home"]) main.page-content > section:nth-of-type(3) { animation-delay: .22s; }
+body[data-page]:not([data-page="home"]) main.page-content > section:nth-of-type(2) { animation-delay: .08s; }
+body[data-page]:not([data-page="home"]) main.page-content > section:nth-of-type(3) { animation-delay: .16s; }
 body[data-page]:not([data-page="home"]) main.page-content > section h1 {
-  animation: destination-heading-materialize .9s .08s cubic-bezier(.2, .7, .2, 1) both;
+  animation: destination-heading-materialize .56s .05s cubic-bezier(.2, .7, .2, 1) both;
 }
 @keyframes destination-atmosphere {
   0% { opacity: .58; filter: blur(18px); transform: scale(1.06); }
@@ -3634,7 +3634,7 @@ body[data-page="home"] .site-footer { position: relative; z-index: 1; }
   clip-path: circle(0 at var(--route-origin-x, 50%) var(--route-origin-y, 50%));
   -webkit-backdrop-filter: blur(6px) saturate(1.25) contrast(1.03);
   backdrop-filter: blur(6px) saturate(1.25) contrast(1.03);
-  animation: destination-portal-expand .76s cubic-bezier(.72, 0, .2, 1) both;
+  animation: destination-portal-expand .48s cubic-bezier(.72, 0, .2, 1) both;
   transition: none;
 }
 .scene-transition.is-opening-active {
@@ -3648,13 +3648,17 @@ body[data-page="home"] .site-footer { position: relative; z-index: 1; }
   animation: opening-portal-expand .92s cubic-bezier(.72, 0, .22, 1) both;
   transition: none;
 }
-.scene-transition.is-opening-active::before,
-.scene-transition.is-destination-active::before {
+.scene-transition.is-opening-active::before {
   animation: portal-refraction .76s cubic-bezier(.2, .65, .25, 1) both;
 }
-.scene-transition.is-opening-active::after,
-.scene-transition.is-destination-active::after {
+.scene-transition.is-destination-active::before {
+  animation: portal-refraction .48s cubic-bezier(.2, .65, .25, 1) both;
+}
+.scene-transition.is-opening-active::after {
   animation: portal-sheen .72s ease-out both;
+}
+.scene-transition.is-destination-active::after {
+  animation: portal-sheen .46s ease-out both;
 }
 @keyframes portal-refraction {
   0% { opacity: .2; transform: scale(.18) rotate(-10deg); }

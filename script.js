@@ -649,6 +649,44 @@ const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)
 let activeSceneTransition = false;
 let experienceTransitionTimer = 0;
 let experienceScrollFrame = 0;
+let sceneNavigationTimer = 0;
+let sceneAnimationListener = null;
+const destinationTransitionDuration = 480;
+
+const clearPendingSceneNavigation = () => {
+  if (sceneNavigationTimer) window.clearTimeout(sceneNavigationTimer);
+  sceneNavigationTimer = 0;
+  if (routeTransition && sceneAnimationListener) {
+    routeTransition.removeEventListener("animationend", sceneAnimationListener);
+  }
+  sceneAnimationListener = null;
+};
+
+window.addEventListener("pagehide", () => {
+  clearPendingSceneNavigation();
+  if (experienceTransitionTimer) window.clearTimeout(experienceTransitionTimer);
+  if (experienceScrollFrame) window.cancelAnimationFrame(experienceScrollFrame);
+  experienceTransitionTimer = 0;
+  experienceScrollFrame = 0;
+});
+
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted || !routeTransition) return;
+
+  const transitionWasActive = activeSceneTransition ||
+    routeTransition.classList.contains("is-active") ||
+    routeTransition.classList.contains("is-opening-active") ||
+    routeTransition.classList.contains("is-destination-active");
+  clearPendingSceneNavigation();
+  activeSceneTransition = false;
+  routeTransition.classList.remove("is-active", "is-opening-active", "is-destination-active");
+  document.querySelectorAll(".destination-item.is-selected").forEach((item) => {
+    item.classList.remove("is-selected");
+  });
+  if (transitionWasActive) {
+    document.dispatchEvent(new CustomEvent("portfolio:transition-end"));
+  }
+});
 
 const landingTitle = document.querySelector("#hero-title");
 if (landingTitle && !prefersReducedMotion.matches) {
@@ -702,7 +740,7 @@ document.querySelectorAll("[data-enter-experience]").forEach((link) => {
       experienceScrollFrame = 0;
       activeSceneTransition = false;
       const target = window.scrollY + digitalWorld.getBoundingClientRect().top;
-      window.history.pushState(null, "", "#digital-world");
+      window.history.replaceState(null, "", "#digital-world");
       const previousScrollBehavior = document.documentElement.style.scrollBehavior;
       document.documentElement.style.scrollBehavior = "auto";
       window.scrollTo(0, target);
@@ -770,7 +808,7 @@ document.querySelectorAll("[data-scene-link]").forEach((link) => {
     const destinationId = link.dataset.worldDestination;
     let transitionDuration = routeTransition ? 280 : 0;
     if (destinationId && routeTransition) {
-      transitionDuration = 760;
+      transitionDuration = destinationTransitionDuration;
       const item = link.closest(".destination-item");
       const bounds = link.getBoundingClientRect();
       const originX = bounds.left + bounds.width / 2;
@@ -792,14 +830,17 @@ document.querySelectorAll("[data-scene-link]").forEach((link) => {
     const navigate = () => {
       if (navigationStarted) return;
       navigationStarted = true;
-      routeTransition?.removeEventListener("animationend", finishOnAnimation);
+      clearPendingSceneNavigation();
       window.location.assign(link.href);
     };
     const finishOnAnimation = (event) => {
       if (event.target === routeTransition && event.animationName === "destination-portal-expand") navigate();
     };
-    if (routeTransition && destinationId) routeTransition.addEventListener("animationend", finishOnAnimation);
-    window.setTimeout(navigate, transitionDuration + (routeTransition && destinationId ? 120 : 0));
+    if (routeTransition && destinationId) {
+      sceneAnimationListener = finishOnAnimation;
+      routeTransition.addEventListener("animationend", sceneAnimationListener);
+    }
+    sceneNavigationTimer = window.setTimeout(navigate, transitionDuration + (routeTransition && destinationId ? 80 : 0));
   });
 });
 
