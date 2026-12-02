@@ -328,10 +328,10 @@ const createProjectLinks = (project, compact = false) => {
 
 const renderFeaturedProjects = () => {
   if (!homeFeaturedProjects) return;
-  const exhibitionIds = ["mediverse", "studentmate"];
+  const exhibitionIds = ["batch-printing", "elevix"];
   const selectedProjects = projects.filter((project) => exhibitionIds.includes(project.id));
   homeFeaturedProjects.innerHTML = selectedProjects.map((project, index) => {
-    const screenshotIndex = project.id === "mediverse" ? 1 : 0;
+    const screenshotIndex = 0;
     const screenshots = project.screenshots ?? [];
     const previewScreenshots = screenshots.length
       ? [screenshots[screenshotIndex] ?? screenshots[0], ...screenshots.filter((_, screenshotPosition) => screenshotPosition !== screenshotIndex)].slice(0, 3)
@@ -344,6 +344,9 @@ const renderFeaturedProjects = () => {
         `).join("")}</div>`
       : `<div class="exhibit-screen">${createProjectVisual(project.visual, project.screenshots, screenshotIndex)}</div>`;
     const highlights = project.features?.slice(0, 2) ?? [];
+    const exhibitCaption = project.id === "batch-printing"
+      ? "PRINT OPERATIONS / DOCUMENT ORDERING"
+      : "CAREER INTELLIGENCE / RESUME ANALYSIS";
     return `
       <article class="exhibit-project" data-exhibit-number="0${index + 1}">
         <div class="exhibit-visual">
@@ -351,7 +354,7 @@ const renderFeaturedProjects = () => {
           ${exhibitPreview}
           <span class="exhibit-corner exhibit-corner--top" aria-hidden="true"></span>
           <span class="exhibit-corner exhibit-corner--bottom" aria-hidden="true"></span>
-          <span class="exhibit-visual-caption">${project.id === "mediverse" ? "CLINICAL OPERATIONS / DASHBOARD" : "ACADEMIC PLANNING / OVERVIEW"}</span>
+          <span class="exhibit-visual-caption">${exhibitCaption}</span>
         </div>
         <div class="exhibit-copy">
           <p class="project-type">${project.categoryLabel}</p>

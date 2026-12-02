@@ -5112,6 +5112,11 @@ body[data-page="about"] .about-story p {
   overflow-wrap: anywhere;
 }
 
+body[data-page="about"] .about-strengths ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 body[data-page="home"] .exhibit-visual {
   height: auto;
   aspect-ratio: 16 / 9;
@@ -5127,16 +5132,12 @@ body[data-page="home"] .exhibit-screen > .exhibit-monitor:only-child {
 body[data-page="home"] .exhibit-screen > .exhibit-monitor:only-child img {
   object-fit: contain;
   object-position: center;
+  transform: none;
 }
 
 @media (max-width: 1100px) {
   body:not(.resume-page):not([data-page="home"]) .approach-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  body[data-page="about"] .about-strengths ul {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   body:not(.resume-page):not([data-page="home"]) .approach-card:last-child {
@@ -5163,6 +5164,9 @@ body[data-page="home"] .exhibit-screen > .exhibit-monitor:only-child img {
   }
 
   body[data-page="home"] .exhibit-visual {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
     aspect-ratio: 16 / 10;
   }
 }
