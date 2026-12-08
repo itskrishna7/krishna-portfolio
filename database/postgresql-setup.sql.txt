@@ -1,0 +1,158 @@
+-- =====================================================
+-- PORTFOLIO CMS - POSTGRESQL INITIAL SETUP
+-- PostgreSQL Version: 18.6
+-- Database: portfolio_cms
+-- Operator role/database bootstrap reference; inspect the target before execution.
+-- Do not put passwords in this file.
+-- Apply 04_runtime_privileges.sql after all six schema migrations.
+-- =====================================================
+
+-- 1. CREATE DATABASE
+-- Already exists. No need to execute again.
+-- Database: portfolio_cms
+-- Owner: neondb_owner (Neon) or the local database administrator
+-- Encoding: UTF8
+
+-- 2. CREATE DATABASE ROLES
+-- Execute these CREATE ROLE statements only when both roles are confirmed absent.
+CREATE ROLE portfolio_app
+    LOGIN
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOINHERIT
+    NOBYPASSRLS;
+
+CREATE ROLE portfolio_migrator
+    LOGIN
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOINHERIT
+    NOBYPASSRLS;
+
+-- Set each role password using the database provider's secure role controls.
+-- Never put passwords in SQL files or SQL editor history.
+
+-- 3. DATABASE CONNECTION PERMISSIONS
+REVOKE CONNECT, TEMPORARY ON DATABASE portfolio_cms FROM PUBLIC;
+REVOKE CREATE ON DATABASE portfolio_cms
+FROM PUBLIC, portfolio_app, portfolio_migrator;
+GRANT CONNECT ON DATABASE portfolio_cms
+TO portfolio_app, portfolio_migrator;
+
+
+-- 4. RUNTIME ACCOUNT PERMISSIONS
+GRANT USAGE ON SCHEMA public
+TO portfolio_app;
+REVOKE CREATE ON SCHEMA public
+FROM PUBLIC, portfolio_app;
+
+
+-- 5. MIGRATION ACCOUNT PERMISSIONS
+GRANT USAGE ON SCHEMA public TO portfolio_migrator;
+GRANT CREATE ON SCHEMA public TO portfolio_migrator;
+
+
+-- 6. DEFAULT PRIVILEGES
+-- Do not automatically grant table DML. The table-specific grants are applied
+-- by backend/src/db/postgres/provisioning/04_runtime_privileges.sql.
+ALTER DEFAULT PRIVILEGES
+FOR ROLE portfolio_migrator
+IN SCHEMA public
+REVOKE ALL ON TABLES FROM PUBLIC, portfolio_app;
+
+ALTER DEFAULT PRIVILEGES
+FOR ROLE portfolio_migrator
+IN SCHEMA public
+REVOKE ALL ON SEQUENCES FROM PUBLIC, portfolio_app;
+ALTER DEFAULT PRIVILEGES
+FOR ROLE portfolio_migrator
+IN SCHEMA public
+GRANT USAGE ON SEQUENCES TO portfolio_app;
+
+
+-- =====================================================
+-- VERIFICATION QUERIES
+-- =====================================================
+
+-- 8. VERIFY DATABASE
+SELECT
+    datname AS database_name,
+    pg_get_userbyid(datdba) AS owner,
+    pg_encoding_to_char(encoding) AS encoding
+FROM pg_database
+WHERE datname = 'portfolio_cms';
+
+
+-- 9. VERIFY DATABASE ROLES
+SELECT
+    rolname,
+    rolcanlogin
+FROM pg_roles
+WHERE rolname IN (
+    'portfolio_app',
+    'portfolio_migrator'
+)
+ORDER BY rolname;
+
+
+-- 10. VERIFY DATABASE AND SCHEMA PERMISSIONS
+SELECT
+    rolname AS database_user,
+    has_database_privilege(
+        rolname,
+        'portfolio_cms',
+        'CONNECT'
+    ) AS can_connect,
+    has_schema_privilege(
+        rolname,
+        'public',
+        'USAGE'
+    ) AS can_use_schema,
+    has_schema_privilege(
+        rolname,
+        'public',
+        'CREATE'
+    ) AS can_create_objects
+FROM pg_roles
+WHERE rolname IN (
+    'portfolio_app',
+    'portfolio_migrator'
+)
+ORDER BY rolname;
+
+
+-- 11. VERIFY DEFAULT PRIVILEGES
+SELECT
+    defaclrole::regrole AS owner_role,
+    defaclobjtype AS object_type,
+    defaclacl AS default_permissions
+FROM pg_default_acl
+WHERE defaclnamespace = 'public'::regnamespace
+  AND defaclrole = 'portfolio_migrator'::regrole;
+
+-- 12. VERIFY RUNTIME TABLE PRIVILEGES AFTER RUNNING 04_RUNTIME_PRIVILEGES.SQL
+SELECT
+    table_name,
+    privilege_type
+FROM information_schema.role_table_grants
+WHERE grantee = 'portfolio_app'
+  AND table_schema = 'public'
+ORDER BY table_name, privilege_type;
+
+-- 13. VERIFY RUNTIME SEQUENCE PRIVILEGES AFTER RUNNING 04_RUNTIME_PRIVILEGES.SQL
+SELECT
+    sequence_name,
+    privilege_type
+FROM information_schema.sequence_privileges
+WHERE grantee = 'portfolio_app'
+  AND sequence_schema = 'public'
+ORDER BY sequence_name, privilege_type;
+
+-- 14. VERIFY EXISTING TABLE COUNT
+SELECT
+    COUNT(*) AS total_tables
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_type = 'BASE TABLE';

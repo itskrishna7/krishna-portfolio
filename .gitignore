@@ -3,8 +3,14 @@
 *.gitignore
 .env
 .env.*
+!.env.example
 .dev.vars
 .dev.vars.*
 *.log
 *.bak
 *.tmp
+!backend/.gitignore
+!backend/.env.example
+.neon
+node_modules/
+dist/

@@ -10,7 +10,7 @@ The visual system uses a cinematic, dark editorial direction with Space Grotesk,
 - CSS
 - Vanilla JavaScript
 
-No framework, build step, or backend service is required.
+The public portfolio remains a static Vanilla HTML/CSS/JavaScript site and can run without a backend. The separate `backend/` application is an optional MySQL-backed CMS and admin workspace; it does not replace the public site or participate in the Cloudflare static deployment.
 
 Portfolio-facing photos and project screenshots use optimized WebP copies; the original PNG assets are retained in the repository.
 
@@ -30,6 +30,12 @@ Every page uses the shared responsive design system and navigation. On the homep
 
 Update the `portfolioData` object near the top of `script.js` to change the profile, contact details, education, or skills. The About, Skills, Education, Contact, and printable résumé sections read those shared values. Update the `projects` collection in the same file to change project details; only projects marked `Live` appear on the résumé.
 
+## Portfolio CMS
+
+The separate MySQL CMS backend and its private admin interface are documented in [`backend/README.md`](./backend/README.md). The dashboard is served by the Node.js backend at `/admin/`; it is excluded from Cloudflare static assets together with the rest of `backend/`. Public pages include an optional read-only client for published CMS content, theme settings, and WebGL settings. It is disabled by default in [`portfolio-api-config.js`](./portfolio-api-config.js), so the current bundled content stays active until a public HTTPS API origin is configured. See the backend guide for the one-time CORS and Content Security Policy setup. Media uploads are not implemented.
+
+Neon PostgreSQL is provisioned as the future CMS database target, but the live CMS routes and administrator authentication remain on MySQL until a separately validated migration and explicit cutover. The root `.env.local` created by Neon is Git-ignored and is not exposed to the static site; the backend continues to require the dedicated `PG_RUNTIME_URL` and `PG_MIGRATION_URL` settings. Read-only Neon permission checks and the staged migration requirements are documented in [`backend/src/db/postgres/README.md`](./backend/src/db/postgres/README.md).
+
 ## Run Locally
 
 1. Open the project folder in VS Code.
@@ -39,9 +45,20 @@ Update the `portfolioData` object near the top of `script.js` to change the prof
 
 The site can also be opened directly in a browser. Pages, styles, scripts, and images use relative paths.
 
+## Build Static Assets
+
+The site remains Vanilla HTML, CSS, and JavaScript. Build the production asset directory with:
+
+```powershell
+npm ci
+npm run build
+```
+
+The build writes the seven portfolio pages, their required static files, the project screenshots, and Cloudflare `_headers` into `dist/`. It validates local page/style/image references and rejects private paths. The build uses an explicit allowlist, so backend source, `node_modules`, `.env` files, and Neon credentials are never copied. The Cloudflare Worker and deployment workflow use this build output.
+
 ## Cloudflare Workers Deployment
 
-The workflow in `.github/workflows/deploy.yml` deploys the static site to Cloudflare Workers whenever changes are pushed to `main`. It uses `wrangler.jsonc` and `.assetsignore` from the repository root.
+The workflow in `.github/workflows/deploy.yml` builds and deploys the static site to Cloudflare Workers whenever changes are pushed to `main`. Wrangler serves only `dist/`; the build output is generated from an allowlist and contains no backend files or environment secrets.
 
 Before the first deployment:
 

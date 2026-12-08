@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Portfolio CMS</title>
+    <link rel="stylesheet" href="/admin/styles.css">
+    <script src="/admin/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">PRIVATE WORKSPACE</p>
+          <h1>Portfolio CMS</h1>
+        </div>
+        <button id="logout-button" class="button button-quiet" type="button" hidden>Sign out</button>
+      </header>
+
+      <section id="login-panel" class="panel login-panel" aria-labelledby="login-title">
+        <p class="eyebrow">ADMINISTRATOR ACCESS</p>
+        <h2 id="login-title">Sign in</h2>
+        <form id="login-form">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+          <button class="button" type="submit">Continue</button>
+        </form>
+      </section>
+
+      <section id="workspace" hidden>
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">CONTENT RELEASES</p>
+            <h2 id="welcome-title">Workspace</h2>
+          </div>
+          <p id="release-state" class="status-chip">No release selected</p>
+        </div>
+
+        <div class="layout">
+          <aside class="panel release-panel" aria-label="Release management">
+            <h3>Releases</h3>
+            <label for="release-select">Selected version</label>
+            <select id="release-select"></select>
+            <form id="draft-form" class="draft-form">
+              <label for="draft-label">New draft label</label>
+              <input id="draft-label" name="label" maxlength="120" required placeholder="Portfolio refresh">
+              <button class="button button-secondary" type="submit">Create draft</button>
+            </form>
+            <button id="refresh-button" class="button button-quiet" type="button">Refresh releases</button>
+            <hr>
+            <label for="rollback-select">Restore an archived release</label>
+            <select id="rollback-select"></select>
+            <button id="rollback-button" class="button button-quiet" type="button">Restore selected</button>
+            <label for="revision-select">Draft revision history</label>
+            <select id="revision-select"></select>
+            <button id="refresh-revisions-button" class="button button-quiet" type="button">Refresh revisions</button>
+            <button id="restore-revision-button" class="button button-quiet" type="button">Restore selected revision</button>
+            <button id="delete-draft-button" class="button button-quiet" type="button">Delete current draft</button>
+            <button id="preview-button" class="button button-quiet" type="button" disabled>Preview draft</button>
+            <button id="publish-button" class="button button-publish" type="button">Publish current draft</button>
+          </aside>
+
+          <div class="editor-column">
+            <nav class="tabs" aria-label="Editor sections">
+              <button class="tab is-active" type="button" data-panel="content-panel">Content</button>
+              <button class="tab" type="button" data-panel="visual-panel">Visual settings</button>
+            </nav>
+
+            <section id="content-panel" class="panel editor-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">VERSIONED DOCUMENT</p>
+                  <h3>Edit portfolio content</h3>
+                </div>
+                <button id="save-button" class="button" type="button">Save draft</button>
+              </div>
+              <p class="help">
+                This structured document is saved as one transaction. Keep every top-level collection returned by the API.
+                Theme settings can also be edited in the visual panel.
+              </p>
+              <label class="sr-only" for="content-json">Portfolio content JSON</label>
+              <textarea id="content-json" spellcheck="false" aria-describedby="content-help" placeholder="Select a release to load its content."></textarea>
+              <p id="content-help" class="help">Project image uploads are not available yet. Do not add storage keys here.</p>
+            </section>
+
+            <section id="visual-panel" class="panel editor-panel" hidden>
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SUPPORTED CONTROLS</p>
+                  <h3>Theme and background</h3>
+                </div>
+                <button id="save-visual-button" class="button" type="button">Save visual settings</button>
+              </div>
+              <p class="help">These bounded controls only edit settings supported by the existing portfolio design.</p>
+              <div id="visual-controls" class="visual-controls"></div>
+              <div id="preview-card" class="preview-card">
+                <p class="eyebrow">LIVE EDITOR PREVIEW</p>
+                <h4>A considered digital portfolio</h4>
+                <p>Changes preview here and are published only when you publish this release.</p>
+                <button type="button">Preview action</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

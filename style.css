@@ -4663,6 +4663,29 @@ body[data-page="home"] .site-footer {
   color: #A49C91;
 }
 
+html.cms-theme-active [hidden] {
+  display: none !important;
+}
+
+html.cms-theme-active body:not(.resume-page) .button-primary,
+html.cms-theme-active body:not(.resume-page) .project-filter.active,
+html.cms-theme-active body:not(.resume-page) .filter-button.active {
+  border-color: var(--button-background, #D9B77E);
+  background: var(--button-background, #D9B77E);
+  color: var(--button-text, #142238);
+}
+
+html.cms-theme-active body:not(.resume-page) .button-primary:hover {
+  border-color: var(--accent, #C77B52);
+  background: var(--accent, #C77B52);
+  color: var(--button-text, #142238);
+}
+
+html.cms-theme-active body:not(.resume-page) .section,
+html.cms-theme-active body:not(.resume-page) .contact-section {
+  padding-block: clamp(16px, var(--cms-section-spacing, 64px), 160px);
+}
+
 /* Shared text hierarchy for the dark portfolio pages. */
 :root {
   --text-main-heading: #E0D2BE;

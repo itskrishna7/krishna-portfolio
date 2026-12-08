@@ -1,19 +1,27 @@
 const menuToggle = document.querySelector(".menu-toggle");
 const navLinks = document.querySelector(".nav-links");
 const header = document.querySelector(".site-header");
-const filterButtons = document.querySelectorAll(".filter-button");
+let filterButtons = [...document.querySelectorAll(".filter-button")];
 const skillCardGrid = document.querySelector(".skill-card-grid");
 const projectShowcase = document.querySelector("#project-showcase");
 const homeFeaturedProjects = document.querySelector("#home-featured-projects");
-const projectFilters = document.querySelectorAll(".project-filter");
+let projectFilters = [...document.querySelectorAll(".project-filter")];
 const projectModal = document.querySelector("#project-modal");
 const modalCloseButtons = document.querySelectorAll("[data-modal-close]");
 const achievementGrid = document.querySelector("#achievement-grid");
 const resumeProjectList = document.querySelector("#resume-projects");
 const resumeSkillList = document.querySelector("#resume-skills");
+const learningTimeline = document.querySelector(".growth-timeline");
 const backToTop = document.querySelector("#back-to-top");
 const modalFocusableSelector = "button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled])";
 let lastFocusedElement = null;
+let homepageContent = null;
+let resumeContent = null;
+let cmsSocialLinks = [];
+let hasPublishedContent = false;
+let featuredProjectIds = ["batch-printing", "elevix"];
+let selectedProjectFilter = "all";
+let selectedSkillFilter = "all";
 
 const portfolioData = {
   person: {
@@ -52,19 +60,41 @@ const portfolioData = {
   ]
 };
 
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  "\"": "&quot;",
+  "'": "&#39;"
+})[character]);
+
+const safeExternalUrl = (value) => {
+  if (typeof value !== "string") return "";
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
+};
+
+const getSocialUrl = (label) => cmsSocialLinks.find((link) =>
+  link.label.trim().toLowerCase() === label.toLowerCase()
+)?.url;
+
 const getPortfolioValue = (path) => {
   if (path === "person.firstName") return portfolioData.person.name.trim().split(/\s+/)[0];
-  if (path === "person.role") return `${portfolioData.education.branch} Student`;
+  if (path === "person.role") return portfolioData.person.role || `${portfolioData.education.branch} Student`;
   if (path === "education.degreeShort") return portfolioData.education.degree === "Bachelor of Engineering" ? "BE" : portfolioData.education.degree;
   return path.split(".").reduce((value, key) => value?.[key], portfolioData);
 };
 
 const getPortfolioHref = (path) => {
   const value = getPortfolioValue(path);
-  if (path === "person.email") return `mailto:${value}`;
-  if (path === "person.github") return `https://github.com/${value}`;
-  if (path === "person.linkedin") return `https://www.linkedin.com/in/${value}/`;
-  if (path === "person.leetcode") return `https://leetcode.com/u/${value}/`;
+  if (path === "person.email") return value ? `mailto:${value}` : "";
+  if (path === "person.github") return hasPublishedContent ? getSocialUrl("GitHub") || "" : `https://github.com/${value}`;
+  if (path === "person.linkedin") return hasPublishedContent ? getSocialUrl("LinkedIn") || "" : `https://www.linkedin.com/in/${value}/`;
+  if (path === "person.leetcode") return hasPublishedContent ? getSocialUrl("LeetCode") || "" : `https://leetcode.com/u/${value}/`;
   return value;
 };
 
@@ -75,7 +105,18 @@ const renderPortfolioFields = () => {
   });
   document.querySelectorAll("[data-portfolio-href]").forEach((element) => {
     const value = getPortfolioHref(element.dataset.portfolioHref);
-    if (value !== undefined) element.setAttribute("href", value);
+    if (value) {
+      if (element.dataset.portfolioHref === "person.email") {
+        element.setAttribute("href", `mailto:${portfolioData.person.email}`);
+      } else {
+        const safeUrl = safeExternalUrl(value);
+        if (safeUrl) element.setAttribute("href", safeUrl);
+      }
+      element.hidden = false;
+    } else {
+      element.removeAttribute("href");
+      element.hidden = true;
+    }
   });
   document.querySelectorAll(".footer-copy > span").forEach((element) => {
     element.textContent = `CSE Student | Class of ${portfolioData.education.expectedGraduation}`;
@@ -90,17 +131,50 @@ const renderPortfolioFields = () => {
   }
   const resumeSummary = document.querySelector("#resume-summary");
   if (resumeSummary) {
-    resumeSummary.textContent = `${portfolioData.education.branch} student at ${portfolioData.education.institution}, interested in ${portfolioData.education.careerInterest.toLowerCase()}. Building programming fundamentals through ${portfolioData.education.programmingFocus}, learning ${portfolioData.education.currentFocus}, and ${portfolioData.profile.projectExperience}.`;
+    resumeSummary.textContent = typeof resumeContent?.summary === "string"
+      ? resumeContent.summary
+      : `${portfolioData.education.branch} student at ${portfolioData.education.institution}, interested in ${portfolioData.education.careerInterest.toLowerCase()}. Building programming fundamentals through ${portfolioData.education.programmingFocus}, learning ${portfolioData.education.currentFocus}, and ${portfolioData.profile.projectExperience}.`;
+  }
+  const resumeDetails = document.querySelector(".resume-sidebar-section[aria-labelledby='resume-details-title']");
+  if (resumeDetails && typeof resumeContent?.show_contact === "boolean") {
+    resumeDetails.hidden = !resumeContent.show_contact;
+  }
+
+  if (homepageContent) {
+    const setText = (selector, value) => {
+      const element = document.querySelector(selector);
+      if (element && typeof value === "string") element.textContent = value;
+    };
+    const setAccentHeading = (selector, value) => {
+      const heading = document.querySelector(selector);
+      if (!heading || typeof value !== "string") return;
+      const words = value.trim().split(/\s+/);
+      const accent = document.createElement("span");
+      accent.className = "gradient-text";
+      accent.textContent = words.pop() || "";
+      heading.replaceChildren(document.createTextNode(words.length ? `${words.join(" ")} ` : ""), accent);
+    };
+    setText(".opening-kicker", homepageContent.hero_eyebrow);
+    setText(".opening-role", homepageContent.hero_subtitle);
+    setText(".opening-intro", homepageContent.hero_intro);
+    setText(".world-intro", homepageContent.trajectory_intro);
+    setText(".exhibition-intro-row > p", homepageContent.projects_intro);
+    setAccentHeading("#world-title", homepageContent.trajectory_title);
+    setAccentHeading("#home-projects-title", homepageContent.projects_title);
+    setText(".opening-actions .experience-entry span:first-child", homepageContent.primary_cta_label);
+    setText(".opening-hint", homepageContent.secondary_cta_label);
+    const featuredCount = document.querySelector(".mono-label");
+    if (featuredCount) featuredCount.textContent = `/ ${String(featuredProjectIds.length).padStart(2, "0")} EXHIBITS`;
   }
 }
 
 const renderSkillCards = () => {
   if (!skillCardGrid) return;
   skillCardGrid.innerHTML = portfolioData.skills.map((skill) => `
-    <article class="skill-card" data-category="${skill.category}">
-      <span class="skill-card-icon ${skill.iconClass}" aria-hidden="true">${skill.icon}</span>
-      <div class="skill-card-heading"><p class="skill-card-label">${skill.categoryLabel}</p><span class="status-badge status-${skill.statusClass}">${skill.status}</span></div>
-      <h3>${skill.name}</h3><p>${skill.description}</p>
+    <article class="skill-card" data-category="${escapeHtml(skill.category)}">
+      <span class="skill-card-icon ${escapeHtml(skill.iconClass)}" aria-hidden="true">${escapeHtml(skill.icon)}</span>
+      <div class="skill-card-heading"><p class="skill-card-label">${escapeHtml(skill.categoryLabel)}</p><span class="status-badge status-${escapeHtml(skill.statusClass)}">${escapeHtml(skill.status)}</span></div>
+      <h3>${escapeHtml(skill.name)}</h3><p>${escapeHtml(skill.description)}</p>
     </article>
   `).join("");
 }
@@ -115,8 +189,8 @@ const renderTechnologyMarquee = () => {
     if (!skills?.length) return;
     const markup = skills.map((skill) => `
       <span class="marquee-item">
-        <span class="marquee-item__mark">${skill.icon}</span>
-        <span>${skill.name}</span>
+        <span class="marquee-item__mark">${escapeHtml(skill.icon)}</span>
+        <span>${escapeHtml(skill.name)}</span>
       </span>
     `).join("");
     row.innerHTML = `<span class="marquee-set">${markup}</span><span class="marquee-set">${markup}</span><span class="marquee-set">${markup}</span>`;
@@ -132,12 +206,12 @@ const renderResumeSkills = () => {
     return result;
   }, {});
   resumeSkillList.innerHTML = Object.entries(groups).map(([group, skills]) => `
-    <div class="resume-skill-group"><h3>${group}</h3><p>${skills.join(", ")}</p></div>
+    <div class="resume-skill-group"><h3>${escapeHtml(group)}</h3><p>${skills.map(escapeHtml).join(", ")}</p></div>
   `).join("");
 }
 
 // Add verified achievements here when they become available.
-const achievements = [];
+let achievements = [];
 
 const renderAchievements = () => {
   if (!achievementGrid) return;
@@ -147,16 +221,41 @@ const renderAchievements = () => {
   }
   achievementGrid.innerHTML = achievements.map((achievement) => `
     <article class="achievement-card">
-      <span class="achievement-card-icon" aria-hidden="true">${achievement.icon || "✦"}</span>
-      <p class="journey-kicker">${achievement.type}</p>
-      <h3>${achievement.title}</h3>
-      <p>${achievement.description}</p>
+      <span class="achievement-card-icon" aria-hidden="true">${escapeHtml(achievement.icon || "✦")}</span>
+      <p class="journey-kicker">${escapeHtml(achievement.type)}</p>
+      <h3>${escapeHtml(achievement.title)}</h3>
+      <p>${escapeHtml(achievement.description)}</p>
     </article>
   `).join("");
 };
 
+const renderLearningMilestones = (milestones) => {
+  if (!learningTimeline) return;
+  learningTimeline.replaceChildren(...milestones.map((milestone, index) => {
+    const article = document.createElement("article");
+    article.className = "growth-milestone";
+    const marker = document.createElement("div");
+    marker.className = "growth-marker";
+    const number = document.createElement("span");
+    number.textContent = String(index + 1).padStart(2, "0");
+    marker.append(number);
+    const content = document.createElement("div");
+    content.className = "growth-content";
+    const label = document.createElement("p");
+    label.className = "journey-kicker";
+    label.textContent = milestone.label || "LEARNING";
+    const title = document.createElement("h3");
+    title.textContent = milestone.title;
+    const description = document.createElement("p");
+    description.textContent = milestone.description;
+    content.append(label, title, description);
+    article.append(marker, content);
+    return article;
+  }));
+};
+
 // Edit this collection when project details, links, or status changes.
-const projects = [
+let projects = [
   {
     id: "mediverse",
     title: "MediVerse — Hospital Management System",
@@ -305,10 +404,12 @@ const projects = [
   }
 ];
 
+const staticProjectScreenshots = new Map(projects.map((project) => [project.id, project.screenshots || []]));
+
 const createProjectVisual = (visual, screenshots = [], screenshotIndex = 0) => {
   if (screenshots.length) {
     const screenshot = screenshots[screenshotIndex] ?? screenshots[0];
-    return `<div class="project-preview project-preview--screenshot"><img src="${screenshot.src}" alt="${screenshot.alt}" loading="lazy" decoding="async"></div>`;
+    return `<div class="project-preview project-preview--screenshot"><img src="${escapeHtml(screenshot.src)}" alt="${escapeHtml(screenshot.alt)}" loading="lazy" decoding="async"></div>`;
   }
   if (visual === "emergency") {
     return `<div class="project-preview project-preview--emergency" aria-hidden="true"><div class="map-grid"></div><span class="map-route"></span><span class="map-marker marker-ambulance">✚</span><span class="map-marker marker-hospital">+</span><span class="map-marker marker-hospital marker-hospital-two">+</span><div class="emergency-panel"><small>LIVE RESPONSE</small><strong>3 ACTIVE CASES</strong><i></i><i></i><i></i></div></div>`;
@@ -321,15 +422,18 @@ const createProjectVisual = (visual, screenshots = [], screenshotIndex = 0) => {
 
 const createProjectLinks = (project, compact = false) => {
   const links = [];
-  if (project.github) links.push(`<a class="project-link project-link--secondary" href="${project.github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`);
-  if (project.demo) links.push(`<a class="project-link project-link--secondary" href="${project.demo}" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>`);
+  const github = safeExternalUrl(project.github);
+  const demo = safeExternalUrl(project.demo);
+  if (github) links.push(`<a class="project-link project-link--secondary" href="${escapeHtml(github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`);
+  if (demo) links.push(`<a class="project-link project-link--secondary" href="${escapeHtml(demo)}" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>`);
   return compact && links.length === 0 ? "" : links.join("");
 };
 
 const renderFeaturedProjects = () => {
   if (!homeFeaturedProjects) return;
-  const exhibitionIds = ["batch-printing", "elevix"];
-  const selectedProjects = projects.filter((project) => exhibitionIds.includes(project.id));
+  const selectedProjects = featuredProjectIds
+    .map((id) => projects.find((project) => project.id === id))
+    .filter(Boolean);
   homeFeaturedProjects.innerHTML = selectedProjects.map((project, index) => {
     const screenshotIndex = 0;
     const screenshots = project.screenshots ?? [];
@@ -339,14 +443,16 @@ const renderFeaturedProjects = () => {
     const exhibitPreview = previewScreenshots.length
       ? `<div class="exhibit-screen">${previewScreenshots.map((screenshot, screenshotPosition) => `
           <div class="exhibit-monitor ${screenshotPosition === 0 ? "exhibit-monitor--primary" : `exhibit-monitor--detail exhibit-monitor--detail-${screenshotPosition}`}">
-            <img src="${screenshot.src}" alt="${screenshot.alt}" loading="lazy" decoding="async">
+            <img src="${escapeHtml(screenshot.src)}" alt="${escapeHtml(screenshot.alt)}" loading="lazy" decoding="async">
           </div>
         `).join("")}</div>`
       : `<div class="exhibit-screen">${createProjectVisual(project.visual, project.screenshots, screenshotIndex)}</div>`;
     const highlights = project.features?.slice(0, 2) ?? [];
     const exhibitCaption = project.id === "batch-printing"
       ? "PRINT OPERATIONS / DOCUMENT ORDERING"
-      : "CAREER INTELLIGENCE / RESUME ANALYSIS";
+      : project.id === "elevix"
+        ? "CAREER INTELLIGENCE / RESUME ANALYSIS"
+        : project.categoryLabel;
     return `
       <article class="exhibit-project" data-exhibit-number="0${index + 1}">
         <div class="exhibit-visual">
@@ -354,16 +460,16 @@ const renderFeaturedProjects = () => {
           ${exhibitPreview}
           <span class="exhibit-corner exhibit-corner--top" aria-hidden="true"></span>
           <span class="exhibit-corner exhibit-corner--bottom" aria-hidden="true"></span>
-          <span class="exhibit-visual-caption">${exhibitCaption}</span>
+          <span class="exhibit-visual-caption">${escapeHtml(exhibitCaption)}</span>
         </div>
         <div class="exhibit-copy">
-          <p class="project-type">${project.categoryLabel}</p>
+          <p class="project-type">${escapeHtml(project.categoryLabel)}</p>
           <p class="exhibit-index">SYSTEM / 0${index + 1}<span>—</span>PORTFOLIO EXHIBITION</p>
-          <h3><a href="projects.html#${project.id}" data-scene-link>${project.title}</a></h3>
-          <p class="exhibit-description">${project.description}</p>
-          ${highlights.length ? `<ul class="exhibit-highlights">${highlights.map((highlight) => `<li>${highlight}</li>`).join("")}</ul>` : ""}
-          <div class="tags">${project.technologies.slice(0, 5).map((technology) => `<span>${technology}</span>`).join("")}</div>
-          <a class="exhibit-link" href="projects.html#${project.id}" data-scene-link>Explore project details <span aria-hidden="true">↗</span></a>
+          <h3><a href="projects.html#${escapeHtml(project.id)}" data-scene-link>${escapeHtml(project.title)}</a></h3>
+          <p class="exhibit-description">${escapeHtml(project.description)}</p>
+          ${highlights.length ? `<ul class="exhibit-highlights">${highlights.map((highlight) => `<li>${escapeHtml(highlight)}</li>`).join("")}</ul>` : ""}
+          <div class="tags">${project.technologies.slice(0, 5).map((technology) => `<span>${escapeHtml(technology)}</span>`).join("")}</div>
+          <a class="exhibit-link" href="projects.html#${escapeHtml(project.id)}" data-scene-link>Explore project details <span aria-hidden="true">↗</span></a>
         </div>
       </article>
     `;
@@ -372,11 +478,11 @@ const renderFeaturedProjects = () => {
 
 const renderResumeProjects = () => {
   if (!resumeProjectList) return;
-  resumeProjectList.innerHTML = projects.filter((project) => project.status === "Live").map((project) => `
+  resumeProjectList.innerHTML = projects.filter((project) => project.showInResume ?? project.status === "Live").map((project) => `
     <article class="resume-project">
-      <div class="resume-project-heading"><h3>${project.title}</h3>${project.demo ? `<a href="${project.demo}" target="_blank" rel="noopener noreferrer">Live project</a>` : ""}</div>
-      <ul>${project.contribution.slice(0, 2).map((item) => `<li>${item}</li>`).join("")}</ul>
-      <p class="resume-project-stack"><strong>Technologies:</strong> ${project.technologies.slice(0, 6).join(", ")}</p>
+      <div class="resume-project-heading"><h3>${escapeHtml(project.title)}</h3>${safeExternalUrl(project.demo) ? `<a href="${escapeHtml(safeExternalUrl(project.demo))}" target="_blank" rel="noopener noreferrer">Live project</a>` : ""}</div>
+      <ul>${project.contribution.slice(0, 2).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+      <p class="resume-project-stack"><strong>Technologies:</strong> ${project.technologies.slice(0, 6).map(escapeHtml).join(", ")}</p>
     </article>
   `).join("");
 };
@@ -385,15 +491,15 @@ const renderProjects = (filter = "all") => {
   if (!projectShowcase) return;
   const visibleProjects = projects.filter((project) => filter === "all" || project.categories.includes(filter));
   projectShowcase.innerHTML = visibleProjects.map((project, index) => `
-    <article class="showcase-card ${project.featured ? "showcase-card--featured" : ""}" id="${project.id}" data-project-id="${project.id}">
+    <article class="showcase-card ${project.featured ? "showcase-card--featured" : ""}" id="${escapeHtml(project.id)}" data-project-id="${escapeHtml(project.id)}">
       ${createProjectVisual(project.visual, project.screenshots)}
       <div class="showcase-info">
-        <div class="showcase-topline"><p class="project-type">${project.categoryLabel}</p><span class="status-badge status-configurable">${project.status}</span></div>
-        <h3>${project.title}</h3>
-        <p>${project.description}</p>
-        <div class="tags">${project.technologies.map((technology) => `<span>${technology}</span>`).join("")}</div>
-        <ul class="project-feature-list">${project.features.slice(0, 3).map((feature) => `<li>${feature}</li>`).join("")}</ul>
-        <div class="showcase-actions"><button class="button button-primary project-details-button" type="button" data-project-details="${project.id}">View Details <span>↗</span></button>${createProjectLinks(project, true) || '<span class="project-link-note">Repository link not listed</span>'}</div>
+        <div class="showcase-topline"><p class="project-type">${escapeHtml(project.categoryLabel)}</p><span class="status-badge status-configurable">${escapeHtml(project.status)}</span></div>
+        <h3>${escapeHtml(project.title)}</h3>
+        <p>${escapeHtml(project.description)}</p>
+        <div class="tags">${project.technologies.map((technology) => `<span>${escapeHtml(technology)}</span>`).join("")}</div>
+        <ul class="project-feature-list">${project.features.slice(0, 3).map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
+        <div class="showcase-actions"><button class="button button-primary project-details-button" type="button" data-project-details="${escapeHtml(project.id)}">View Details <span>↗</span></button>${createProjectLinks(project, true) || '<span class="project-link-note">Repository link not listed</span>'}</div>
       </div>
     </article>
   `).join("");
@@ -423,14 +529,14 @@ const openProjectModal = (projectId, trigger) => {
     screenshotContainer.append(figure);
   });
   screenshotContainer.hidden = !(project.screenshots || []).length;
-  projectModal.querySelector("#modal-project-tech").innerHTML = project.technologies.map((technology) => `<span>${technology}</span>`).join("");
-  projectModal.querySelector("#modal-project-features").innerHTML = project.features.map((feature) => `<li>${feature}</li>`).join("");
+  projectModal.querySelector("#modal-project-tech").innerHTML = project.technologies.map((technology) => `<span>${escapeHtml(technology)}</span>`).join("");
+  projectModal.querySelector("#modal-project-features").innerHTML = project.features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join("");
   const problemElement = projectModal.querySelector("#modal-project-problem");
   const contributionElement = projectModal.querySelector("#modal-project-contribution");
   const contextElement = projectModal.querySelector("#modal-project-context-text");
   const contextLabel = projectModal.querySelector("#modal-project-context-label");
   problemElement.textContent = project.problem || "";
-  contributionElement.innerHTML = (project.contribution || []).map((item) => `<li>${item}</li>`).join("");
+  contributionElement.innerHTML = (project.contribution || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
   contextElement.textContent = project.context || "";
   contextLabel.hidden = !project.context;
   contextElement.hidden = !project.context;
@@ -451,6 +557,400 @@ const closeProjectModal = () => {
   lastFocusedElement?.focus();
 };
 
+const renderProjectFilters = (categories) => {
+  const container = document.querySelector(".project-filters");
+  if (!container) return;
+  const filters = [{ slug: "all", label: "All Projects" }, ...categories];
+  container.replaceChildren(...filters.map((filter, index) => {
+    const button = document.createElement("button");
+    button.className = `project-filter${index === 0 ? " active" : ""}`;
+    button.type = "button";
+    button.dataset.projectFilter = filter.slug;
+    button.setAttribute("aria-pressed", String(index === 0));
+    button.textContent = filter.label;
+    return button;
+  }));
+  projectFilters = [...container.querySelectorAll(".project-filter")];
+  bindProjectFilters();
+};
+
+const renderSkillFilters = (categories) => {
+  const container = document.querySelector(".skill-filters");
+  if (!container) return;
+  const filters = [{ slug: "all", label: "All" }, ...categories];
+  container.replaceChildren(...filters.map((filter, index) => {
+    const button = document.createElement("button");
+    button.className = `filter-button${index === 0 ? " active" : ""}`;
+    button.type = "button";
+    button.dataset.filter = filter.slug;
+    button.setAttribute("aria-pressed", String(index === 0));
+    button.textContent = filter.name || filter.label;
+    return button;
+  }));
+  filterButtons = [...container.querySelectorAll(".filter-button")];
+  bindSkillFilters();
+};
+
+const bindProjectFilters = () => {
+  projectFilters.forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedProjectFilter = button.dataset.projectFilter;
+      projectFilters.forEach((filterButton) => {
+        const isActive = filterButton === button;
+        filterButton.classList.toggle("active", isActive);
+        filterButton.setAttribute("aria-pressed", String(isActive));
+      });
+      renderProjects(selectedProjectFilter);
+    });
+  });
+};
+
+const bindSkillFilters = () => {
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedSkillFilter = button.dataset.filter;
+      filterButtons.forEach((filterButton) => {
+        const isActive = filterButton === button;
+        filterButton.classList.toggle("active", isActive);
+        filterButton.setAttribute("aria-pressed", String(isActive));
+      });
+      document.querySelectorAll(".skill-card").forEach((card) => {
+        card.classList.toggle("is-hidden", selectedSkillFilter !== "all" && card.dataset.category !== selectedSkillFilter);
+      });
+    });
+  });
+};
+
+const applySocialLinks = () => {
+  for (const selector of [".footer-socials", ".opening-socials"]) {
+    document.querySelectorAll(selector).forEach((container) => {
+      container.replaceChildren();
+      cmsSocialLinks.forEach((socialLink) => {
+        const url = safeExternalUrl(socialLink.url);
+        if (!url) return;
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = socialLink.label;
+        if (socialLink.accessible_label) anchor.setAttribute("aria-label", socialLink.accessible_label);
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = " ↗";
+        anchor.append(arrow);
+        container.append(anchor);
+      });
+    });
+  }
+};
+
+const applySectionSettings = (sections) => {
+  const visibleByKey = new Map(sections.map((section) => [section.section_key, section.is_visible]));
+  const pageTargets = {
+    home: ["#home", "#digital-world"],
+    about: ["#about"],
+    skills: ["#skills"],
+    projects: ["#projects", "#selected-work"],
+    education: ["#journey"],
+    contact: ["#contact"],
+    certifications: [".achievements-block"],
+    resume: [".resume-document"]
+  };
+  const destinationKeys = {
+    identity: "about",
+    engineering: "skills",
+    projects: "projects",
+    learning: "education",
+    communication: "contact"
+  };
+
+  for (const [page, targets] of Object.entries(pageTargets)) {
+    if (!visibleByKey.has(page)) continue;
+    const isVisible = visibleByKey.get(page);
+    targets.forEach((selector) => {
+      const element = document.querySelector(selector);
+      if (element) element.hidden = !isVisible;
+    });
+    document.querySelectorAll(`[data-page-link="${page}"]`).forEach((link) => {
+      link.hidden = !isVisible;
+    });
+  }
+
+  document.querySelectorAll("[data-world-destination]").forEach((link) => {
+    const key = destinationKeys[link.dataset.worldDestination];
+    if (key && visibleByKey.has(key)) link.closest(".destination-item").hidden = !visibleByKey.get(key);
+  });
+};
+
+const applyThemeSettings = (theme) => {
+  if (!theme) return;
+  const rootStyle = document.documentElement.style;
+  const bodyStyle = document.body.style;
+  const setVariable = (name, value) => {
+    rootStyle.setProperty(name, value);
+    bodyStyle.setProperty(name, value);
+  };
+  const color = (key) => /^#[0-9a-f]{6}$/i.test(theme[key] || "") ? theme[key] : null;
+  const toRgba = (hex, alpha) => {
+    const channels = hex.match(/[0-9a-f]{2}/gi).map((value) => Number.parseInt(value, 16));
+    return `rgba(${channels[0]}, ${channels[1]}, ${channels[2]}, ${alpha})`;
+  };
+  const luminance = (hex) => hex.match(/[0-9a-f]{2}/gi)
+    .map((value) => Number.parseInt(value, 16) / 255)
+    .map((value) => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    .reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const primaryBackground = color("primary_background_color");
+  const primaryText = color("primary_text_color");
+  const supportingText = color("secondary_text_color");
+  const mutedText = color("muted_text_color");
+  const accent = color("accent_color");
+  const highlight = color("highlight_color");
+  const border = color("border_color");
+  const card = color("card_background_color");
+  const button = color("button_background_color");
+  const secondaryBackground = color("secondary_background_color");
+
+  if (primaryBackground) {
+    setVariable("--paper", primaryBackground);
+    setVariable("--cd-burgundy", primaryBackground);
+  }
+  if (secondaryBackground) {
+    setVariable("--secondary-paper", secondaryBackground);
+    setVariable("--cd-navy", secondaryBackground);
+  }
+  if (primaryText) {
+    setVariable("--ink", primaryText);
+    setVariable("--text-main-heading", primaryText);
+    setVariable("--text-section-heading", primaryText);
+    setVariable("--cd-champagne", primaryText);
+  }
+  if (supportingText) {
+    setVariable("--muted", supportingText);
+    setVariable("--body-text", supportingText);
+    setVariable("--text-body", supportingText);
+    setVariable("--text-navigation", supportingText);
+    setVariable("--cd-silver", supportingText);
+  }
+  if (mutedText) {
+    setVariable("--muted-quiet", mutedText);
+    setVariable("--text-supporting", mutedText);
+    setVariable("--text-description", mutedText);
+  }
+  if (accent) {
+    setVariable("--accent", accent);
+    setVariable("--accent-soft", toRgba(accent, 0.1));
+    setVariable("--cd-gold", accent);
+  }
+  if (highlight) {
+    setVariable("--highlight", highlight);
+    setVariable("--text-highlight", highlight);
+    setVariable("--text-hover", highlight);
+    setVariable("--cd-cyan", highlight);
+    setVariable("--cd-coral", highlight);
+  }
+  if (border) {
+    const intensity = Math.max(0, Math.min(1, Number(theme.border_intensity)));
+    setVariable("--line", toRgba(border, Number.isFinite(intensity) ? intensity : 1));
+    setVariable("--cd-copper", border);
+  }
+  if (card) {
+    const alpha = theme.card_surface === "translucent" ? 0.88 : 1;
+    setVariable("--card", toRgba(card, alpha));
+    setVariable("--surface", card);
+    setVariable("--cd-teal", card);
+    setVariable("--cd-teal-surface", card);
+  }
+  if (button) {
+    setVariable("--button-background", button);
+    setVariable("--button-text", luminance(button) > 0.42 ? "#142238" : "#F4EDE4");
+    setVariable("--cd-wine", button);
+  }
+
+  const fontStacks = {
+    "Space Grotesk": '"Space Grotesk", sans-serif',
+    Inter: '"Inter", sans-serif',
+    "JetBrains Mono": '"JetBrains Mono", monospace'
+  };
+  if (fontStacks[theme.heading_font]) setVariable("--display", fontStacks[theme.heading_font]);
+  if (fontStacks[theme.body_font]) setVariable("--sans", fontStacks[theme.body_font]);
+  if (fontStacks[theme.accent_font]) setVariable("--mono", fontStacks[theme.accent_font]);
+  if (Number.isInteger(Number(theme.card_radius_px))) {
+    setVariable("--radius", `${Number(theme.card_radius_px)}px`);
+  }
+  if (Number.isInteger(Number(theme.section_spacing_px))) {
+    setVariable("--cms-section-spacing", `${Number(theme.section_spacing_px)}px`);
+  }
+  document.documentElement.classList.add("cms-theme-active");
+};
+
+const applyPublishedContent = (content) => {
+  const published = window.PortfolioContent.mapPublishedContent(content);
+  const profile = published.profile;
+  if (!profile || !published.homepage || !published.theme || !published.background) {
+    throw new TypeError("Published portfolio content is missing required profile or visual settings.");
+  }
+
+  const fallbackIcons = new Map(portfolioData.skills.map((skill) => [skill.name, skill.iconClass]));
+  const currentEducation = published.education.find((entry) => entry.is_current) || published.education[0];
+  const graduationYear = currentEducation?.graduation_label?.match(/\b\d{4}\b/)?.[0]
+    || currentEducation?.end_date?.slice(0, 4);
+  const semester = currentEducation?.description?.match(/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|\d+(?:st|nd|rd|th))\s+semester\b/i)?.[0];
+  const socialValue = (label) => {
+    const link = published.socialLinks.find((item) => item.label.toLowerCase() === label.toLowerCase());
+    if (!link) return "";
+    try {
+      return decodeURIComponent(new URL(link.url).pathname.split("/").filter(Boolean).pop() || "");
+    } catch {
+      return "";
+    }
+  };
+  const careerInterest = profile.professional_title?.match(/aspiring\s+(.+)$/i)?.[1];
+
+  portfolioData.person = {
+    ...portfolioData.person,
+    name: profile.full_name,
+    firstName: profile.full_name.trim().split(/\s+/)[0],
+    email: profile.email || "",
+    github: socialValue("GitHub"),
+    linkedin: socialValue("LinkedIn"),
+    leetcode: socialValue("LeetCode"),
+    role: profile.professional_title
+  };
+  portfolioData.profile = {
+    ...portfolioData.profile,
+    aboutInterest: profile.about_interest,
+    projectExperience: profile.project_experience,
+    learningApproach: profile.learning_approach
+  };
+  if (currentEducation) {
+    portfolioData.education = {
+      ...portfolioData.education,
+      institution: currentEducation.institution,
+      degree: currentEducation.degree,
+      branch: currentEducation.field_of_study,
+      expectedGraduation: graduationYear || portfolioData.education.expectedGraduation,
+      semester: semester || portfolioData.education.semester,
+      careerInterest: careerInterest || portfolioData.education.careerInterest
+    };
+  }
+
+  const skillIcons = new Map(portfolioData.skills.map((skill) => [skill.name, skill]));
+  portfolioData.skills = published.skills.map((skill) => ({
+    ...skill,
+    iconClass: fallbackIcons.get(skill.name) || "",
+    statusClass: skill.statusClass || skillIcons.get(skill.name)?.statusClass || "using"
+  }));
+  projects = published.projects.map((project) => ({
+    ...project,
+    screenshots: staticProjectScreenshots.get(project.id) || []
+  }));
+  featuredProjectIds = published.featuredProjectIds;
+  cmsSocialLinks = published.socialLinks;
+  homepageContent = published.homepage;
+  resumeContent = published.resume;
+  achievements = published.certifications.map((certification) => ({
+    type: certification.issuer,
+    title: certification.name,
+    description: certification.description
+  }));
+  hasPublishedContent = true;
+
+  const landingTitle = document.querySelector("#hero-title");
+  if (landingTitle) {
+    const titleLines = landingTitle.querySelectorAll("[data-title-line]");
+    const heroTitle = homepageContent.hero_title.trim();
+    const words = heroTitle.split(/\s+/);
+    const firstLine = words.length > 1 ? words.slice(0, -1).join(" ") : words[0];
+    const lastLine = words.length > 1 ? words.at(-1) : "";
+    if (titleLines[0]) titleLines[0].textContent = firstLine;
+    if (titleLines[1]) {
+      titleLines[1].textContent = lastLine;
+      titleLines[1].hidden = !lastLine;
+    }
+    landingTitle.setAttribute("aria-label", heroTitle);
+  }
+
+  selectedProjectFilter = "all";
+  selectedSkillFilter = "all";
+  renderProjectFilters(published.projectCategories.map(({ slug, label }) => ({ slug, label })));
+  renderSkillFilters(published.skillCategories);
+  renderFeaturedProjects();
+  renderPortfolioFields();
+  renderSkillCards();
+  renderTechnologyMarquee();
+  renderResumeSkills();
+  renderResumeProjects();
+  renderProjects(selectedProjectFilter);
+  renderAchievements();
+  renderLearningMilestones(published.learningMilestones);
+  applySocialLinks();
+  applySectionSettings(published.sections);
+  applyThemeSettings(published.theme);
+  window.PORTFOLIO_BACKGROUND_SETTINGS = published.background;
+  document.dispatchEvent(new CustomEvent("portfolio:settings-updated", {
+    detail: { background: published.background }
+  }));
+};
+
+const loadPublishedContent = async () => {
+  const previewMode = window.PORTFOLIO_PREVIEW_MODE === true;
+  const previewApiPath = window.PORTFOLIO_CMS_PREVIEW_API_PATH;
+  const configuredOrigin = window.PORTFOLIO_CMS_API_ORIGIN;
+  if (!previewMode && (typeof configuredOrigin !== "string" || !configuredOrigin.trim())) return;
+
+  try {
+    let endpoint;
+    let credentials;
+    let mode;
+    if (previewMode) {
+      if (
+        typeof previewApiPath !== "string" ||
+        !/^\/api\/v1\/admin\/releases\/[0-9a-f-]{36}\/preview-content$/i.test(previewApiPath)
+      ) {
+        throw new TypeError("The authenticated draft preview endpoint is invalid.");
+      }
+      endpoint = previewApiPath;
+      credentials = "include";
+      mode = "same-origin";
+    } else {
+      const apiOrigin = new URL(configuredOrigin);
+      const localHttp = apiOrigin.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "::1"].includes(apiOrigin.hostname);
+      if (
+        (!localHttp && apiOrigin.protocol !== "https:") ||
+        apiOrigin.username ||
+        apiOrigin.password ||
+        apiOrigin.pathname !== "/" ||
+        apiOrigin.search ||
+        apiOrigin.hash
+      ) {
+        throw new TypeError("The CMS API origin must be an HTTPS origin (HTTP is allowed only on loopback).");
+      }
+      endpoint = new URL("/api/v1/public/content", apiOrigin.origin);
+      credentials = "omit";
+      mode = "cors";
+    }
+
+    const response = await fetch(endpoint, {
+      headers: { Accept: "application/json" },
+      credentials,
+      mode
+    });
+    if (!response.ok) throw new Error(`The CMS returned HTTP ${response.status}.`);
+    const payload = await response.json();
+    applyPublishedContent(payload?.content);
+  } catch (error) {
+    if (previewMode) {
+      const message = document.createElement("main");
+      message.setAttribute("role", "alert");
+      message.textContent = "Draft preview unavailable. Sign in again and reopen the preview from the CMS.";
+      document.body.replaceChildren(message);
+      return;
+    }
+    console.warn("Published portfolio content could not be loaded; bundled content remains active.", error.message);
+  }
+};
+
 renderFeaturedProjects();
 renderPortfolioFields();
 renderSkillCards();
@@ -460,16 +960,7 @@ renderResumeProjects();
 renderProjects();
 renderAchievements();
 
-projectFilters.forEach((button) => {
-  button.addEventListener("click", () => {
-    projectFilters.forEach((filterButton) => {
-      const isActive = filterButton === button;
-      filterButton.classList.toggle("active", isActive);
-      filterButton.setAttribute("aria-pressed", String(isActive));
-    });
-    renderProjects(button.dataset.projectFilter);
-  });
-});
+bindProjectFilters();
 
 modalCloseButtons.forEach((button) => button.addEventListener("click", closeProjectModal));
 document.addEventListener("keydown", (event) => {
@@ -530,22 +1021,7 @@ updateNavigation();
 backToTop?.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 });
-filterButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    const selectedFilter = button.dataset.filter;
-
-    filterButtons.forEach((filterButton) => {
-      const isActive = filterButton === button;
-      filterButton.classList.toggle("active", isActive);
-      filterButton.setAttribute("aria-pressed", String(isActive));
-    });
-
-    document.querySelectorAll(".skill-card").forEach((card) => {
-      const shouldShow = selectedFilter === "all" || card.dataset.category === selectedFilter;
-      card.classList.toggle("is-hidden", !shouldShow);
-    });
-  });
-});
+bindSkillFilters();
 
 const contactForm = document.querySelector("#contact-form");
 const formStatus = document.querySelector("#form-status");
@@ -590,6 +1066,10 @@ contactFields.forEach((field) => {
 
 contactForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (window.PORTFOLIO_PREVIEW_MODE) {
+    if (formStatus) formStatus.textContent = "Sending messages is disabled in draft preview.";
+    return;
+  }
   const isValid = contactFields.map(validateContactField).every(Boolean);
   if (!isValid) {
     if (formStatus) {
@@ -634,12 +1114,15 @@ contactForm?.addEventListener("submit", async (event) => {
 });
 
 emailAppButton?.addEventListener("click", () => {
+  if (window.PORTFOLIO_PREVIEW_MODE) return;
   const name = document.querySelector("#contact-name")?.value.trim() ?? "";
   const email = document.querySelector("#contact-email")?.value.trim() ?? "";
   const subject = document.querySelector("#contact-subject")?.value.trim() ?? "";
   const message = document.querySelector("#contact-message")?.value.trim() ?? "";
   const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-  window.location.href = `mailto:itsmekrishna077@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const recipient = portfolioData.person.email;
+  if (!recipient) return;
+  window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
 
 const digitalWorld = document.querySelector("#digital-world");
@@ -866,3 +1349,5 @@ if (cinematicProgress) {
   window.addEventListener("resize", scheduleProgressUpdate, { passive: true });
   scheduleProgressUpdate();
 }
+
+void loadPublishedContent();

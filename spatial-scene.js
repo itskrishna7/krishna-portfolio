@@ -120,6 +120,26 @@
   const fract = value => value - Math.floor(value);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const random = seed => fract(Math.sin(seed * 127.1 + 311.7) * 43758.5453);
+  const normalizeSettings = (settings = {}) => {
+    const bounded = (key, fallback, min, max) => {
+      const value = Number(settings[key]);
+      return Number.isFinite(value) ? clamp(value, min, max) : fallback;
+    };
+    return {
+      particle_count_desktop: Math.round(bounded("particle_count_desktop", 520, 120, 520)),
+      particle_count_mobile: Math.round(bounded("particle_count_mobile", 180, 40, 180)),
+      particle_speed_multiplier: bounded("particle_speed_multiplier", 1, 0.25, 2),
+      connection_distance_multiplier: bounded("connection_distance_multiplier", 1, 0.5, 1.5),
+      glow_intensity: bounded("glow_intensity", 0.7, 0, 1),
+      parallax_strength: bounded("parallax_strength", 0.5, 0, 1),
+      background_opacity: bounded("background_opacity", 1, 0, 1)
+    };
+  };
+  let backgroundSettings = normalizeSettings(window.PORTFOLIO_BACKGROUND_SETTINGS);
+  document.addEventListener("portfolio:settings-updated", event => {
+    backgroundSettings = normalizeSettings(event.detail?.background);
+    schedule();
+  });
   document.addEventListener("portfolio:transition-start", event => {
     const detail = event.detail;
     if (
@@ -261,8 +281,10 @@
     }
   };
   const updateParticles = (time, inputX, inputY, mobile, transitionStrength, transitionOriginX, transitionOriginY) => {
-    const count = mobile ? MOBILE_PARTICLES : MAX_PARTICLES;
-    const maxConnections = mobile ? MOBILE_CONNECTIONS : MAX_CONNECTIONS;
+    const count = mobile ? backgroundSettings.particle_count_mobile : backgroundSettings.particle_count_desktop;
+    const maxConnections = mobile
+      ? Math.round(MOBILE_CONNECTIONS * count / MOBILE_PARTICLES)
+      : Math.round(MAX_CONNECTIONS * count / MAX_PARTICLES);
     const maxDegree = 3;
     const aspect = width / Math.max(1, height);
     const speedBoost = 1 + transitionStrength * 1.1;
@@ -281,7 +303,7 @@
         + Math.sin(time * particle.speedX * speedBoost * 0.47 + particle.phase * 1.73) * particle.driftX * 0.38;
       const oscillationY = Math.cos(time * particle.speedY * speedBoost + particle.phase * 1.17) * particle.driftY
         + Math.sin(time * particle.speedY * speedBoost * 0.53 + particle.phase * 0.61) * particle.driftY * 0.42;
-      const parallax = 0.025 + foreground * 0.11;
+      const parallax = (0.025 + foreground * 0.11) * backgroundSettings.parallax_strength * 2;
       const unpulledX = (particle.x + oscillationX + inputX * parallax) * halfWidth;
       const unpulledY = (particle.y + oscillationY - inputY * parallax) * halfHeight;
       const portalX = transitionOriginX * halfWidth;
@@ -297,7 +319,8 @@
       const accentMix = transitionStrength * 0.2;
       particle.depthDistance = eye[2] - z;
       particle.foreground = foreground;
-      particle.connectionRadius = clamp(particle.depthDistance * 0.06 + 0.3, 1.05, 3.35);
+      particle.connectionRadius = clamp(particle.depthDistance * 0.06 + 0.3, 1.05, 3.35)
+        * backgroundSettings.connection_distance_multiplier;
       particle.currentX = x;
       particle.currentY = y;
       particle.currentZ = z;
@@ -308,9 +331,12 @@
         const reflected = particle.color[channel] + (particle.reflection[channel] - particle.color[channel]) * reflectionMix;
         particleData[offset + 3 + channel] = reflected + (accent[channel] - reflected) * accentMix;
       }
-      particleData[offset + 6] = particle.alpha * (0.52 + foreground * 0.48) * (0.92 + shimmer * 0.08) * (1 + transitionStrength * 0.22);
+      particleData[offset + 6] = particle.alpha * (0.52 + foreground * 0.48)
+        * (0.92 + shimmer * 0.08) * (1 + transitionStrength * 0.22)
+        * backgroundSettings.background_opacity;
       particleData[offset + 7] = particle.size * (0.82 + foreground * 0.85) * (1 + transitionStrength * 0.12);
-      particleData[offset + 8] = particle.glow * (0.45 + foreground * 0.55);
+      particleData[offset + 8] = particle.glow * (0.45 + foreground * 0.55)
+        * backgroundSettings.glow_intensity;
       particleData[offset + 9] = 0;
       offset += 10;
 
@@ -350,7 +376,8 @@
               if (distance >= radius) continue;
               const proximity = 1 - distance / radius;
               const fade = proximity * proximity * (3 - 2 * proximity);
-              const alpha = fade * (0.12 + Math.min(a.foreground, b.foreground) * 0.22 + transitionStrength * 0.18);
+              const alpha = fade * (0.12 + Math.min(a.foreground, b.foreground) * 0.22 + transitionStrength * 0.18)
+                * backgroundSettings.background_opacity;
               const colorA = a.color;
               const colorB = b.color;
               const pulseSelected = (i * 17 + j * 31) % 5 === 0 || (transitionStrength > 0.35 && (i + j) % 3 === 0);
@@ -437,7 +464,7 @@
     }
     const dt = lastFrame ? Math.min((time - lastFrame) * 0.001, 0.05) : 1 / 30;
     lastFrame = time;
-    if (!reduced.matches) sceneTime += dt;
+    if (!reduced.matches) sceneTime += dt * backgroundSettings.particle_speed_multiplier;
     const t = reduced.matches ? 0 : sceneTime;
     let transitionStrength = 0;
     if (transitionEffect && !reduced.matches) {
