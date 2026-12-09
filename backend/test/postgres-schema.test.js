@@ -5,15 +5,76 @@ const test = require("node:test");
 const { readMigrations } = require("../src/db/postgres/migration-runner");
 
 const backendRoot = path.resolve(__dirname, "..");
-const mysqlDirectory = path.join(backendRoot, "src", "db", "migrations");
 const postgresDirectory = path.join(backendRoot, "src", "db", "postgres", "migrations");
 const provisioningDirectory = path.join(backendRoot, "src", "db", "postgres", "provisioning");
 
-const readDirectorySql = async (directory) => {
-  const files = (await fs.readdir(directory))
-    .filter((name) => name.endsWith(".sql"))
-    .sort();
-  return Promise.all(files.map((name) => fs.readFile(path.join(directory, name), "utf8")));
+const EXPECTED_TABLES = [
+  "admin_audit_log",
+  "admin_roles",
+  "admin_sessions",
+  "admins",
+  "background_settings",
+  "certifications",
+  "content_releases",
+  "content_revision_history",
+  "education_entries",
+  "experience_entries",
+  "homepage_content",
+  "homepage_featured_projects",
+  "learning_milestones",
+  "media_assets",
+  "profile_media",
+  "profiles",
+  "project_categories",
+  "project_category_assignments",
+  "project_content_items",
+  "project_media",
+  "project_technologies",
+  "projects",
+  "publication_history",
+  "resume_content",
+  "roles",
+  "sections",
+  "site_publication",
+  "skill_categories",
+  "skills",
+  "social_links",
+  "technologies",
+  "theme_settings"
+];
+
+const EXPECTED_UPDATED_AT_TABLES = [
+  "admins",
+  "background_settings",
+  "certifications",
+  "education_entries",
+  "experience_entries",
+  "homepage_content",
+  "learning_milestones",
+  "media_assets",
+  "profiles",
+  "project_categories",
+  "project_content_items",
+  "projects",
+  "resume_content",
+  "sections",
+  "site_publication",
+  "skill_categories",
+  "skills",
+  "social_links",
+  "theme_settings"
+];
+
+const EXPECTED_ENUM_CHECKS = {
+  "admins.status": ["active", "disabled"],
+  "content_releases.status": ["draft", "published", "archived"],
+  "publication_history.action": ["publish", "rollback"],
+  "project_content_items.item_type": ["feature", "contribution"],
+  "media_assets.mime_type": ["image/jpeg", "image/png", "image/webp", "image/avif"],
+  "theme_settings.heading_font": ["Space Grotesk", "Inter", "JetBrains Mono"],
+  "theme_settings.body_font": ["Space Grotesk", "Inter", "JetBrains Mono"],
+  "theme_settings.accent_font": ["Space Grotesk", "Inter", "JetBrains Mono"],
+  "theme_settings.card_surface": ["solid", "translucent"]
 };
 
 const getTableNames = (sql) => [...sql.matchAll(/CREATE TABLE\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi)]
@@ -43,27 +104,24 @@ const splitTableElements = (body) => {
       start = index + 1;
     }
   }
-  elements.push(body.slice(start).trim());
+  const trailing = body.slice(start).trim();
+  if (trailing) elements.push(trailing);
   return elements;
 };
 
 const getTableDefinitions = (sql) => {
-  const definitions = new Map();
-  const pattern = /CREATE TABLE\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
-  let match;
-  while ((match = pattern.exec(sql))) {
-    const bodyStart = pattern.lastIndex;
+  const tables = new Map();
+  const tableStart = /CREATE TABLE\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
+  for (const match of sql.matchAll(tableStart)) {
+    const name = match[1].toLowerCase();
+    let index = match.index + match[0].length;
     let depth = 1;
     let inString = false;
-    let index = bodyStart;
-    for (; index < sql.length && depth > 0; index += 1) {
+    while (index < sql.length && depth > 0) {
       const character = sql[index];
       if (inString) {
-        if (character === "'" && sql[index + 1] === "'") {
-          index += 1;
-        } else if (character === "'") {
-          inString = false;
-        }
+        if (character === "'" && sql[index + 1] === "'") index += 1;
+        else if (character === "'") inString = false;
       } else if (character === "'") {
         inString = true;
       } else if (character === "(") {
@@ -71,314 +129,88 @@ const getTableDefinitions = (sql) => {
       } else if (character === ")") {
         depth -= 1;
       }
+      index += 1;
     }
-    const body = sql.slice(bodyStart, index - 1);
+    const body = sql.slice(match.index + match[0].length, index - 1);
     const elements = splitTableElements(body);
+    const columns = [];
     const columnDefinitions = new Map();
+    let primaryKey = null;
+
     for (const element of elements) {
-      const columnMatch = /^\s*([a-z_][a-z0-9_]*)\s+/i.exec(element);
-      if (!columnMatch || ["CONSTRAINT", "PRIMARY", "UNIQUE", "KEY", "FOREIGN", "CHECK"].includes(columnMatch[1].toUpperCase())) {
-        continue;
+      if (/^PRIMARY KEY\s*\(/i.test(element)) {
+        primaryKey = element.replace(/^PRIMARY KEY\s*\(([^)]+)\)$/i, "$1").replace(/\s/g, "").toLowerCase();
+      } else if (!/^(?:CONSTRAINT|UNIQUE|KEY|INDEX|FOREIGN|CHECK)\b/i.test(element)) {
+        const columnName = element.split(/\s+/)[0].replaceAll('"', "").toLowerCase();
+        columns.push(columnName);
+        columnDefinitions.set(columnName, element);
       }
-      columnDefinitions.set(columnMatch[1].toLowerCase(), element);
     }
-    const primaryKey = elements
-      .map((element) => /^PRIMARY KEY\s*\(([^)]*)\)/i.exec(element)?.[1])
-      .find(Boolean)
-      ?.replace(/\s/g, "")
-      .toLowerCase();
-    definitions.set(match[1].toLowerCase(), {
-      columns: [...columnDefinitions.keys()],
-      columnDefinitions,
-      elements,
-      primaryKey
-    });
-    pattern.lastIndex = index;
+    tables.set(name, { columns, columnDefinitions, elements, primaryKey });
   }
-  return definitions;
+  return tables;
 };
 
-const getForeignKeys = (sql) => {
-  const definitions = getTableDefinitions(sql);
-  const foreignKeys = [];
-  for (const [table, definition] of definitions) {
-    for (const element of definition.elements) {
-      const match = /^CONSTRAINT\s+([a-z0-9_]+)\s+FOREIGN KEY\s*\(([^)]*)\)\s+REFERENCES\s+(?:public\.)?([a-z0-9_]+)\s*\(([^)]*)\)([\s\S]*)$/i.exec(element);
-      if (!match) continue;
-      const action = (name) => (
-        new RegExp(`\\bON ${name}\\s+(CASCADE|RESTRICT|SET NULL|SET DEFAULT|NO ACTION)\\b`, "i")
-          .exec(match[5])?.[1]?.toUpperCase() || "RESTRICT"
-      );
-      foreignKeys.push({
-        table,
-        name: match[1].toLowerCase(),
-        columns: match[2].replace(/\s/g, "").toLowerCase(),
-        referencedTable: match[3].toLowerCase(),
-        referencedColumns: match[4].replace(/\s/g, "").toLowerCase(),
-        onDelete: action("DELETE"),
-        onUpdate: action("UPDATE")
-      });
-    }
-  }
-  return foreignKeys.sort((left, right) => left.name.localeCompare(right.name));
-};
-
-const getIndexDefinitions = (sql, dialect) => {
-  const definitions = getTableDefinitions(sql);
-  const indexes = [];
-  for (const [table, definition] of definitions) {
-    for (const element of definition.elements) {
-      let match;
-      if (dialect === "mysql") {
-        match = /^(UNIQUE\s+)?KEY\s+([a-z0-9_]+)\s*\(([^)]*)\)/i.exec(element);
-      } else {
-        match = /^CONSTRAINT\s+([a-z0-9_]+)\s+UNIQUE\s*\(([^)]*)\)/i.exec(element);
-        if (match) {
-          indexes.push({
-            name: match[1].toLowerCase(),
-            table,
-            unique: true,
-            columns: match[2].replace(/\s/g, "").toLowerCase(),
-            predicate: null
-          });
-          continue;
-        }
-      }
-      if (!match) continue;
-      indexes.push({
-        name: (dialect === "mysql" ? match[2] : match[1]).toLowerCase(),
-        table,
-        unique: dialect === "mysql" ? Boolean(match[1]) : false,
-        columns: (dialect === "mysql" ? match[3] : match[2]).replace(/\s/g, "").toLowerCase(),
-        predicate: null
-      });
-    }
-  }
-
-  if (dialect === "postgres") {
-    for (const match of sql.matchAll(
-      /CREATE\s+(UNIQUE\s+)?INDEX\s+([a-z0-9_]+)\s+ON\s+(?:public\.)?([a-z0-9_]+)\s*\(([^)]*)\)([\s\S]*?);/gi
-    )) {
-      indexes.push({
-        name: match[2].toLowerCase(),
-        table: match[3].toLowerCase(),
-        unique: Boolean(match[1]),
-        columns: match[4].replace(/\s/g, "").toLowerCase(),
-        predicate: /\bWHERE\s+([\s\S]*)/i.exec(match[5])?.[1]?.trim().toLowerCase() || null
-      });
-    }
-  }
-  return indexes.sort((left, right) => left.name.localeCompare(right.name));
-};
-
-const getColumnAttributes = (definition) => {
-  const match = /^\s*[a-z_][a-z0-9_]*\s+(ENUM\s*\([^)]*\)|[A-Z]+(?:\s*\([^)]*\))?)/i.exec(definition);
-  assert.ok(match, `could not parse column type from: ${definition}`);
-  const defaultValue = /\bDEFAULT\s+(CURRENT_TIMESTAMP(?:\(\d+\))?|TRUE|FALSE|NULL|-?\d+(?:\.\d+)?|'(?:''|[^'])*')/i.exec(definition)?.[1];
-  const identity = /\bGENERATED\s+BY\s+DEFAULT\s+AS\s+IDENTITY\b/i.test(definition);
-  return {
-    type: match[1].trim(),
-    nullable: !/\bNOT NULL\b/i.test(definition) && !identity,
-    defaultValue: defaultValue?.startsWith("'")
-      ? defaultValue
-      : defaultValue?.toUpperCase() || null,
-    autoIncrement: /\bAUTO_INCREMENT\b/i.test(definition),
-    identity
-  };
-};
-
-const expectedPostgresType = (mysqlDefinition) => {
-  const mysql = getColumnAttributes(mysqlDefinition);
-  const unsigned = /\bUNSIGNED\b/i.test(mysqlDefinition);
-  const typeMatch = /^([A-Z]+)(?:\(([^)]*)\))?/i.exec(mysql.type);
-  const [, rawBase, parameters] = typeMatch;
-  const base = rawBase.toUpperCase();
-  if (base === "CHAR" && parameters === "36") return { base: "UUID" };
-  if (base === "TIMESTAMP" || base === "DATETIME") {
-    return { base: "TIMESTAMPTZ", signature: parameters ? `TIMESTAMPTZ(${parameters})` : "TIMESTAMPTZ" };
-  }
-  if (base === "DECIMAL") return { base: "NUMERIC", signature: `NUMERIC(${parameters})` };
-  if (base === "JSON") return { base: "JSONB" };
-  if (base === "TINYINT" && unsigned) return { base: "SMALLINT" };
-  if (base === "SMALLINT" && unsigned) return { base: "INTEGER" };
-  if (base === "INT" && unsigned) return { base: "BIGINT" };
-  if (base === "ENUM") {
-    const values = [...mysql.type.matchAll(/'((?:''|[^'])*)'/g)].map((value) => value[1].length);
-    return { base: "VARCHAR", minimumLength: Math.max(...values) };
-  }
-  if (base === "INT") return { base: "INTEGER" };
-  if (base === "BOOLEAN" || base === "BOOL") return { base: "BOOLEAN" };
-  return { base, signature: mysql.type };
-};
-
-const getEnumValues = (definition) => {
-  const type = getColumnAttributes(definition).type;
-  return [...type.matchAll(/'((?:''|[^'])*)'/g)].map((match) => match[1].replace(/''/g, "'"));
-};
-
-test("PostgreSQL migration inventory matches all six MySQL migrations and 32 application tables", async () => {
+test("PostgreSQL migration inventory defines all six migrations and 32 application tables", async () => {
   const migrations = await readMigrations(postgresDirectory);
-  const mysqlSql = (await readDirectorySql(mysqlDirectory)).join("\n");
   const postgresSql = migrations.map(({ sql }) => sql).join("\n");
-  const mysqlTables = getTableNames(mysqlSql).sort();
   const postgresTables = getTableNames(postgresSql).sort();
 
   assert.equal(migrations.length, 6);
   assert.deepEqual(migrations.map(({ migrationId }) => migrationId), [1, 2, 3, 4, 5, 6]);
-  assert.equal(mysqlTables.length, 32);
-  assert.equal(postgresTables.length, 32);
-  assert.deepEqual(postgresTables, mysqlTables);
+  assert.deepEqual(postgresTables, EXPECTED_TABLES);
 });
 
-test("PostgreSQL tables preserve every MySQL column except the replaced generated slot", async () => {
-  const mysqlSql = (await readDirectorySql(mysqlDirectory)).join("\n");
+test("PostgreSQL tables define primary keys, foreign keys, and partial active-slot unique index", async () => {
   const postgresSql = (await readMigrations(postgresDirectory)).map(({ sql }) => sql).join("\n");
-  const mysqlTables = getTableDefinitions(mysqlSql);
-  const postgresTables = getTableDefinitions(postgresSql);
+  const tables = getTableDefinitions(postgresSql);
 
-  for (const [table, mysqlDefinition] of mysqlTables) {
-    const postgresDefinition = postgresTables.get(table);
-    const expectedColumns = mysqlDefinition.columns.filter((column) => column !== "active_slot").sort();
-    assert.deepEqual((postgresDefinition?.columns || []).sort(), expectedColumns, `${table} columns`);
-    assert.equal(postgresDefinition?.primaryKey, mysqlDefinition.primaryKey, `${table} primary key`);
-
-    for (const [column, mysqlColumnDefinition] of mysqlDefinition.columnDefinitions) {
-      if (column === "active_slot") continue;
-      const postgresColumnDefinition = postgresDefinition.columnDefinitions.get(column);
-      const mysqlColumn = getColumnAttributes(mysqlColumnDefinition);
-      const postgresColumn = getColumnAttributes(postgresColumnDefinition);
-      const expectedType = expectedPostgresType(mysqlColumnDefinition);
-      const postgresTypeMatch = /^([A-Z]+)(?:\(([^)]*)\))?/i.exec(postgresColumn.type);
-
-      assert.equal(postgresTypeMatch[1].toUpperCase(), expectedType.base, `${table}.${column} type`);
-      if (expectedType.minimumLength !== undefined) {
-        assert.ok(Number(postgresTypeMatch[2]) >= expectedType.minimumLength, `${table}.${column} enum capacity`);
-      } else if (expectedType.signature) {
-        assert.equal(
-          postgresColumn.type.replace(/\s/g, "").toUpperCase(),
-          expectedType.signature.replace(/\s/g, "").toUpperCase(),
-          `${table}.${column} precision`
-        );
-      }
-      assert.equal(postgresColumn.nullable, mysqlColumn.nullable, `${table}.${column} nullability`);
-      assert.equal(postgresColumn.defaultValue, mysqlColumn.defaultValue, `${table}.${column} default`);
-      assert.equal(postgresColumn.identity, mysqlColumn.autoIncrement, `${table}.${column} identity`);
-    }
+  for (const tableName of EXPECTED_TABLES) {
+    assert.ok(tables.get(tableName)?.primaryKey, `${tableName} must define a primary key`);
   }
 
-  const mysqlChecks = [...mysqlSql.matchAll(/CONSTRAINT\s+(chk_[a-z0-9_]+)\s+CHECK/gi)]
-    .map((match) => match[1].toLowerCase())
-    .sort();
-  const postgresChecks = new Set([...postgresSql.matchAll(/CONSTRAINT\s+(chk_[a-z0-9_]+)\s+CHECK/gi)]
-    .map((match) => match[1].toLowerCase()));
-  assert.ok(mysqlChecks.every((name) => postgresChecks.has(name)), "all original named checks must be preserved");
+  const foreignKeys = [...postgresSql.matchAll(
+    /CONSTRAINT\s+(fk_[a-z0-9_]+)\s+FOREIGN KEY\s*\(/gi
+  )];
+  assert.equal(foreignKeys.length, 41);
 
-  const generatedSlot = mysqlTables.get("content_releases").columnDefinitions.get("active_slot");
-  assert.match(generatedSlot, /GENERATED ALWAYS AS/i);
-  assert.equal(postgresTables.get("content_releases").columnDefinitions.has("active_slot"), false);
-
-  for (const [table, definition] of mysqlTables) {
-    for (const [column, columnDefinition] of definition.columnDefinitions) {
-      if (!/\bUNSIGNED\b/i.test(columnDefinition)) continue;
-      const rangeCheck = postgresTables.get(table).elements.find((element) => (
-        /^CONSTRAINT\s+[a-z0-9_]+\s+CHECK/i.test(element) &&
-        new RegExp(`\\b${column}\\b`, "i").test(element)
-      ));
-      assert.ok(rangeCheck, `${table}.${column} unsigned range constraint`);
-    }
-  }
+  assert.equal(tables.get("content_releases").columnDefinitions.has("active_slot"), false);
+  assert.match(
+    postgresSql,
+    /CREATE UNIQUE INDEX uq_content_releases_active_slot\s+ON public\.content_releases \(status\)\s+WHERE status IN \('draft', 'published'\)/i
+  );
 });
 
-test("PostgreSQL migrations preserve foreign keys, delete behavior, and index names", async () => {
-  const mysqlSql = (await readDirectorySql(mysqlDirectory)).join("\n");
+test("PostgreSQL updated-at triggers, ICU collation, JSONB, and pure PostgreSQL syntax are enforced", async () => {
   const postgresSql = (await readMigrations(postgresDirectory)).map(({ sql }) => sql).join("\n");
-
-  const mysqlForeignKeys = getForeignKeys(mysqlSql).map((foreignKey) => ({
-    ...foreignKey,
-    onDelete: foreignKey.onDelete === "NO ACTION" ? "RESTRICT" : foreignKey.onDelete,
-    onUpdate: foreignKey.onUpdate === "NO ACTION" ? "RESTRICT" : foreignKey.onUpdate
-  }));
-  const postgresForeignKeys = getForeignKeys(postgresSql).map((foreignKey) => ({
-    ...foreignKey,
-    onDelete: foreignKey.onDelete === "NO ACTION" ? "RESTRICT" : foreignKey.onDelete,
-    onUpdate: foreignKey.onUpdate === "NO ACTION" ? "RESTRICT" : foreignKey.onUpdate
-  }));
-  assert.deepEqual(postgresForeignKeys, mysqlForeignKeys);
-
-  const mysqlIndexes = getIndexDefinitions(mysqlSql, "mysql");
-  const postgresIndexes = getIndexDefinitions(postgresSql, "postgres");
-  const generatedSlotIndex = postgresIndexes.find(({ name }) => name === "uq_content_releases_active_slot");
-  assert.ok(generatedSlotIndex?.unique);
-  assert.equal(generatedSlotIndex.columns, "status");
-  assert.match(generatedSlotIndex.predicate, /^status in \('draft', 'published'\)$/);
-
-  const comparableMysqlIndexes = mysqlIndexes
-    .filter(({ name }) => name !== "uq_content_releases_active_slot")
-    .map(({ name, table, unique, columns }) => ({ name, table, unique, columns }));
-  const comparablePostgresIndexes = postgresIndexes
-    .filter(({ name }) => name !== "uq_content_releases_active_slot")
-    .map(({ name, table, unique, columns }) => ({ name, table, unique, columns }));
-  assert.deepEqual(comparablePostgresIndexes, comparableMysqlIndexes);
-});
-
-test("updated-at triggers and PostgreSQL-specific constraints replace MySQL-only schema syntax", async () => {
-  const mysqlFiles = (await fs.readdir(mysqlDirectory)).filter((name) => name.endsWith(".sql"));
-  const mysqlTableBlocks = await Promise.all(mysqlFiles.map(async (name) => (
-    fs.readFile(path.join(mysqlDirectory, name), "utf8")
-  )));
-  const mysqlTablesNeedingTriggers = [];
-  for (const sql of mysqlTableBlocks) {
-    for (const match of sql.matchAll(/CREATE TABLE\s+([a-z_][a-z0-9_]*)\s*\([\s\S]*?\) ENGINE=/gi)) {
-      if (/ON UPDATE CURRENT_TIMESTAMP/i.test(match[0])) mysqlTablesNeedingTriggers.push(match[1]);
-    }
-  }
-
-  const migrations = await readMigrations(postgresDirectory);
-  const postgresSql = migrations.map(({ sql }) => sql).join("\n");
-  const postgresUpdatedAtTriggers = [...postgresSql.matchAll(
+  const triggers = [...postgresSql.matchAll(
     /CREATE TRIGGER trg_([a-z0-9_]+)_updated_at/gi
   )].map((match) => match[1].toLowerCase()).sort();
-  assert.deepEqual(postgresUpdatedAtTriggers, [...new Set(mysqlTablesNeedingTriggers)].sort());
-  for (const table of mysqlTablesNeedingTriggers) {
-    assert.match(postgresSql, new RegExp(`CREATE TRIGGER trg_${table}_updated_at`, "i"), table);
-  }
+
+  assert.deepEqual(triggers, EXPECTED_UPDATED_AT_TABLES);
   assert.match(postgresSql, /to_jsonb\(NEW\)\s*-\s*'updated_at'[\s\S]*?to_jsonb\(OLD\)\s*-\s*'updated_at'/i);
   assert.match(postgresSql, /NEW\.updated_at\s*:=\s*statement_timestamp\(\)/i);
-  assert.match(postgresSql, /CREATE UNIQUE INDEX uq_content_releases_active_slot[\s\S]*?WHERE status IN \('draft', 'published'\)/i);
   assert.match(postgresSql, /CREATE COLLATION public\.cms_unicode_ci[\s\S]*?deterministic = false/i);
   assert.match(postgresSql, /content_snapshot JSONB NOT NULL/i);
   assert.doesNotMatch(postgresSql, /AUTO_INCREMENT|ENGINE=InnoDB|CHARACTER SET|UNSIGNED|REGEXP|`|\?/i);
 });
 
-test("PostgreSQL CHECK constraints preserve MySQL enum values and unsigned ranges", async () => {
-  const mysqlSql = (await readDirectorySql(mysqlDirectory)).join("\n");
+test("PostgreSQL CHECK constraints enforce enum values and bounded integer ranges", async () => {
   const postgresSql = (await readMigrations(postgresDirectory)).map(({ sql }) => sql).join("\n");
-  const mysqlTables = getTableDefinitions(mysqlSql);
   const postgresTables = getTableDefinitions(postgresSql);
-  const enumColumns = [
-    ["admins", "status"],
-    ["content_releases", "status"],
-    ["publication_history", "action"],
-    ["project_content_items", "item_type"],
-    ["media_assets", "mime_type"],
-    ["theme_settings", "heading_font"],
-    ["theme_settings", "body_font"],
-    ["theme_settings", "accent_font"],
-    ["theme_settings", "card_surface"]
-  ];
 
-  for (const [table, column] of enumColumns) {
-    const expectedValues = getEnumValues(mysqlTables.get(table).columnDefinitions.get(column));
+  for (const [key, expectedValues] of Object.entries(EXPECTED_ENUM_CHECKS)) {
+    const [table, column] = key.split(".");
     const check = postgresTables.get(table).elements.find((element) => (
       /^CONSTRAINT\s+[a-z0-9_]+\s+CHECK/i.test(element) &&
       new RegExp(`\\b${column}\\s+IN\\s*\\(`, "i").test(element)
     ));
-    assert.ok(check, `${table}.${column} check`);
+    assert.ok(check, `${key} check`);
     const values = new RegExp(`\\b${column}\\s+IN\\s*\\(([^)]*)\\)`, "i").exec(check)?.[1];
     assert.deepEqual(
       [...values.matchAll(/'((?:''|[^'])*)'/g)].map((match) => match[1].replace(/''/g, "'")),
       expectedValues,
-      `${table}.${column} enum order and values`
+      `${key} enum order and values`
     );
   }
 

@@ -1,7 +1,6 @@
 const crypto = require("node:crypto");
 const readline = require("node:readline/promises");
 const argon2 = require("argon2");
-const config = require("../config/env");
 const { getPool } = require("../db/cms-store");
 
 const BOOTSTRAP_LOCK = "portfolio_cms_admin_bootstrap";
@@ -85,13 +84,11 @@ const run = async () => {
   let transactionOpen = false;
   try {
     connection = await getPool().getConnection();
-    const lockQuery = config.cmsDatabaseDriver === "postgres"
-      ? "SELECT pg_try_advisory_lock(hashtextextended(?, 0)) AS acquired"
-      : "SELECT GET_LOCK(?, 30) AS acquired";
-    const [lockRows] = await connection.execute(lockQuery, [BOOTSTRAP_LOCK]);
-    const lockWasAcquired = config.cmsDatabaseDriver === "postgres"
-      ? lockRows[0]?.acquired === true
-      : lockRows[0]?.acquired === 1;
+    const [lockRows] = await connection.execute(
+      "SELECT pg_try_advisory_lock(hashtextextended(?, 0)) AS acquired",
+      [BOOTSTRAP_LOCK]
+    );
+    const lockWasAcquired = lockRows[0]?.acquired === true;
     if (!lockWasAcquired) {
       throw Object.assign(new Error("Could not acquire the administrator bootstrap lock."), { code: "BOOTSTRAP_LOCK_UNAVAILABLE" });
     }
@@ -135,10 +132,10 @@ const run = async () => {
   } finally {
     if (connection && lockAcquired) {
       try {
-        const releaseQuery = config.cmsDatabaseDriver === "postgres"
-          ? "SELECT pg_advisory_unlock(hashtextextended(?, 0))"
-          : "SELECT RELEASE_LOCK(?)";
-        await connection.execute(releaseQuery, [BOOTSTRAP_LOCK]);
+        await connection.execute(
+          "SELECT pg_advisory_unlock(hashtextextended(?, 0))",
+          [BOOTSTRAP_LOCK]
+        );
       } catch (error) {
         console.error("Administrator bootstrap lock release failed:", error.code || "UNKNOWN");
       }

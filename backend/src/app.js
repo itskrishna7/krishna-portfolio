@@ -14,6 +14,9 @@ const { errorHandler, notFound } = require("./middleware/error-handler");
 const app = express();
 
 app.disable("x-powered-by");
+if (config.isProduction) {
+  app.set("trust proxy", 1);
+}
 app.use(helmet());
 app.use(cors((request, callback) => {
   const isPublicContentRequest = /^\/api\/v1\/public\/content\/?$/.test(request.path);

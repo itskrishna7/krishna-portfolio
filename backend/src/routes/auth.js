@@ -2,7 +2,6 @@ const crypto = require("node:crypto");
 const argon2 = require("argon2");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const config = require("../config/env");
 const { getPool } = require("../db/cms-store");
 const { authenticate } = require("../middleware/authenticate");
 const { requireCsrf, requireTrustedOrigin } = require("../middleware/csrf");
@@ -86,9 +85,7 @@ const login = async (request, response, next) => {
       if (admin?.status === "active" && !currentlyLocked) {
         const previousLockExpired = admin.locked_until && new Date(admin.locked_until).getTime() <= Date.now();
         const failedCount = previousLockExpired ? 1 : Math.min(Number(admin.failed_login_count) + 1, MAX_FAILED_LOGINS);
-        const lockoutDeadline = config.cmsDatabaseDriver === "postgres"
-          ? `statement_timestamp() + make_interval(mins => ${LOCKOUT_MINUTES})`
-          : `DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ${LOCKOUT_MINUTES} MINUTE)`;
+        const lockoutDeadline = `statement_timestamp() + make_interval(mins => ${LOCKOUT_MINUTES})`;
         await connection.execute(
           `UPDATE admins
            SET failed_login_count = ?,
@@ -120,9 +117,7 @@ const login = async (request, response, next) => {
        WHERE id = ?`,
       [admin.id]
     );
-    const expiresAt = config.cmsDatabaseDriver === "postgres"
-      ? `statement_timestamp() + make_interval(secs => ${SESSION_TTL_SECONDS})`
-      : `DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ${SESSION_TTL_SECONDS} SECOND)`;
+    const expiresAt = `statement_timestamp() + make_interval(secs => ${SESSION_TTL_SECONDS})`;
     await connection.execute(
       `INSERT INTO admin_sessions (token_hash, admin_id, expires_at, last_seen_at)
        VALUES (?, ?, ${expiresAt}, CURRENT_TIMESTAMP(3))`,

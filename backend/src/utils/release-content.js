@@ -222,7 +222,10 @@ const loadReleaseContent = async (executor, releaseId) => {
     const normalizedRows = rows.map((row) => {
       for (const field of DATE_FIELDS) {
         if (row[field] instanceof Date) {
-          row[field] = row[field].toISOString().slice(0, 10);
+          const year = String(row[field].getFullYear()).padStart(4, "0");
+          const month = String(row[field].getMonth() + 1).padStart(2, "0");
+          const day = String(row[field].getDate()).padStart(2, "0");
+          row[field] = `${year}-${month}-${day}`;
         }
       }
 

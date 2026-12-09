@@ -1,6 +1,5 @@
 const config = require("../config/env");
 const { resolveDatabaseDriver } = require("../config/database-driver");
-const mysqlPool = require("./pool");
 const postgresPool = require("./postgres/pool");
 
 const POSTGRES_ERROR_CODES = new Map([
@@ -49,35 +48,19 @@ const wrapPostgresPool = (pool) => ({
   getConnection: async () => wrapPostgresConnection(await pool.connect())
 });
 
-const selectCmsStore = (driver, mysqlStore, postgresStore) => {
-  const selectedDriver = resolveDatabaseDriver(driver);
-  if (selectedDriver === "mysql") return mysqlStore;
-  return postgresStore;
-};
-
 const getPool = () => {
-  const selectedStore = selectCmsStore(config.cmsDatabaseDriver, mysqlPool, postgresPool);
-  if (selectedStore === mysqlPool) return selectedStore.getPool();
-  return wrapPostgresPool(selectedStore.getPostgresPool());
+  resolveDatabaseDriver(config.cmsDatabaseDriver);
+  return wrapPostgresPool(postgresPool.getPostgresPool());
 };
 
-const isDatabaseConfigured = () => (
-  config.cmsDatabaseDriver === "mysql"
-    ? mysqlPool.isDatabaseConfigured()
-    : Boolean(process.env.PG_RUNTIME_URL)
-);
+const isDatabaseConfigured = () => Boolean(process.env.PG_RUNTIME_URL);
 
 const checkDatabase = async () => {
-  if (config.cmsDatabaseDriver === "mysql") return mysqlPool.checkDatabase();
   const result = await postgresPool.checkPostgresConnection();
   return result?.connected === 1;
 };
 
 const closePool = async () => {
-  if (config.cmsDatabaseDriver === "mysql") {
-    await mysqlPool.closePool();
-    return;
-  }
   await postgresPool.closePostgresPool();
 };
 
@@ -86,7 +69,6 @@ module.exports = {
   closePool,
   getPool,
   isDatabaseConfigured,
-  selectCmsStore,
   toPostgresPlaceholders,
   wrapPostgresConnection,
   wrapPostgresPool

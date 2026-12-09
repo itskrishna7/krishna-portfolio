@@ -123,6 +123,69 @@ The apply operation imports the reviewed application rows in foreign-key order i
 
 After an authorized transfer, `npm run data:migrate:verify` performs a read-only, repeatable-read comparison of all 29 transferable tables, matching rows by primary key and normalizing database-specific value types. It verifies database identities before reading table data, excludes seeded roles, sessions, the publication pointer, migration tracking, and MySQL's generated `active_slot`, and reports row positions and differing column names without printing row values or credentials. It does not write to either database.
 
+## Production architecture and MySQL → Neon PostgreSQL migration status
+
+Production runs on **Cloudflare Workers** (`krishna-portfolio`) → **Render Node.js Backend** (`krishna-portfolio-cms-api`, `https://krishna-portfolio-cms-api.onrender.com`) → **Neon PostgreSQL** (`portfolio_cms`).
+
+### Milestone status summary
+
+| Milestone | Status | Details |
+|---|---|---|
+| Schema migration | **Completed** | All 6 PostgreSQL migrations (`001`–`006`) applied to Neon `portfolio_cms` on `2026-12-08T17:56:11.864Z`–`17:56:12.854Z`; 32 application tables + `cms_schema_migrations` (33 total); least-privilege `portfolio_app` grants verified. |
+| Data transfer | **Already present** | All 287 MySQL application rows across all 29 transferable tables are present in Neon; `data:migrate:apply` is intentionally blocked to prevent duplicate imports. |
+| Data equivalence | **Verified** | Read-only audit (`2026-12-09`) confirmed 0 missing rows, 0 schema differences, 0 FK orphans (41 FKs), 7/7 valid revision SHA-256 checksums, and 1,917/1,919 identical cells. The only differences are legitimate post-cutover Neon login metadata (`2026-12-08T21:02:20.145Z`). |
+| Historical transfer provenance | **Corroborated, exact invocation unconfirmed** | PostgreSQL `xmin` metadata shows all 286 unmodified transferred rows were inserted in a single atomic transaction (`xmin = 7169`) matching `data:migrate:apply` semantics, while seeded `roles` and `site_publication` retain the earlier migration transaction (`xmin = 4208`). Exact wall-clock timestamp and operator/host for `xid = 7169` cannot be confirmed because `track_commit_timestamp = off` and no transfer log exists. |
+| Production cutover | **Completed** | Render runs `CMS_DATABASE_DRIVER=postgres` against Neon `portfolio_cms`. Existing draft release (`40585168-249e-495d-bddd-49fa5a172791`) remains unpublished with `site_publication.current_release_id = NULL`. |
+
+### Databases
+
+- **MySQL source database (preserved read-only reference):** Local MySQL Community Server `8.0.46`, database `portfolio_cms` (33 tables: 32 InnoDB application tables + `cms_schema_migrations`). Kept intact as a cold reference/backup until formal retirement is approved.
+- **Neon PostgreSQL target database (active production):** Neon PostgreSQL `18.7`, database `portfolio_cms` (33 tables: 32 application tables + `cms_schema_migrations`). Runtime connects via the pooled `-pooler` endpoint as least-privilege role `portfolio_app`; schema migrations connect via the direct endpoint as `portfolio_migrator`.
+
+### Data verification results (2026-12-09)
+
+- **Transferable tables verified:** 29 of 29 (`roles`, `admin_sessions`, `site_publication`, and `cms_schema_migrations` are intentionally excluded per transfer policy).
+- **Missing rows:** `0`
+- **Schema differences:** `0`
+- **Foreign-key orphans:** `0` across all 41 foreign keys
+- **Revision checksum integrity:** `7 / 7` snapshots valid in both MySQL and Neon
+- **Post-cutover Neon deltas (expected, non-content):**
+  - `admins` (1 row): `last_login_at` (`2026-12-08T21:02:20.145Z`) and `updated_at` (`2026-12-08T21:02:20.352Z`) updated by a post-cutover Neon admin login (vs. MySQL `2026-12-08T10:57:56.222Z`).
+  - `admin_audit_log` (14 MySQL / 15 Neon): 1 extra row (`id = 15`, `auth.login_succeeded` at `2026-12-08T21:02:20.145Z`), confirming the identity sequence was properly reset to `15`.
+  - `admin_sessions` (excluded from transfer): 1 Neon session created at `2026-12-08T21:02:20.145Z` and touched at `2026-12-08T21:05:59.716Z`.
+- **Publication safety:** `site_publication.current_release_id` remains `NULL` in both databases; `GET /api/v1/public/content` returns `404 CONTENT_NOT_PUBLISHED`.
+
+### Render production configuration requirements
+
+Configure the Render service (`krishna-portfolio-cms-api`) with:
+
+- `NODE_ENV=production`
+- `CMS_DATABASE_DRIVER=postgres`
+- `PG_RUNTIME_URL`: pooled Neon PostgreSQL endpoint (`-pooler`) authenticating as `portfolio_app` against `portfolio_cms` with `sslmode=require&channel_binding=require`
+- `PG_POOL_MAX`: bounded integer `1`–`100` (default `10`)
+- `CORS_ORIGINS`: exact HTTPS origin(s) for the admin UI (no wildcards; must not overlap `PUBLIC_CONTENT_ORIGINS`)
+- `PUBLIC_CONTENT_ORIGINS`: exact HTTPS origin(s) for the public Cloudflare Worker (`https://krishna-portfolio.krishnaprasadkurmi99.workers.dev`)
+
+Do **not** configure `PG_MIGRATION_URL`, `neondb_owner`, or MySQL `DB_*` credentials in the Render runtime environment.
+
+### Backup, recovery, and rollback procedures
+
+- **Backup and recovery (Neon PostgreSQL):**
+  1. Use Neon's built-in Point-in-Time Restore (branching from a timestamp/LSN) for rapid isolated recovery and verification before promoting changes.
+  2. Before any future schema migration or bulk operational change, take an encrypted logical backup using `pg_dump` over the direct endpoint, store it outside this repository, and test restoration into a disposable database or child Neon branch.
+- **Rollback procedure:**
+  - Dual-writes are not used; Neon already contains post-cutover operational writes (admin login/session/audit records and any future CMS edits).
+  - For database-level regressions, prefer **Neon Point-in-Time Restore** to a pre-change timestamp/branch rather than reverting to MySQL.
+  - Reverting production back to MySQL (`CMS_DATABASE_DRIVER=mysql`) is **not lossless**, requires explicit project-owner approval, and requires reconciling any post-cutover Neon changes first.
+
+### Remaining MySQL dependencies
+
+MySQL support has been **retired from the backend codebase**:
+
+- `mysql2`, legacy MySQL pools/migrations/transfer/verification scripts, and MySQL-only unit tests have been removed.
+- `CMS_DATABASE_DRIVER` now defaults to `postgres` and rejects any other value.
+- The local MySQL `portfolio_cms` database remains untouched outside this repository as a cold read-only reference backup.
+
 ## Cloudflare static asset isolation
 
 The Cloudflare Worker serves only the allowlisted `dist/` output produced by `npm run build`. The build validates the seven portfolio pages and their local assets, and it never copies the `backend/` tree, dependencies, or environment files. `_headers` is included in `dist/` for Cloudflare's static asset security headers. The backend must be deployed separately to a Node.js host; it is not run by the static asset Worker.
@@ -170,13 +233,6 @@ Media upload, object storage, published image delivery, and media copying during
 
 ## Enabling public-site integration
 
-The public pages now contain an optional, read-only client for `GET /api/v1/public/content`. It is disabled by default: `portfolio-api-config.js` has an empty `window.PORTFOLIO_CMS_API_ORIGIN`, so the bundled portfolio content remains active and no API request is made. The client never sends administrator credentials and accepts only HTTPS API origins (loopback HTTP is allowed for local development). A missing publication or API failure keeps the bundled content active.
+The public pages include a read-only client for `GET /api/v1/public/content`. `portfolio-api-config.js` is configured with `window.PORTFOLIO_CMS_API_ORIGIN = "https://krishna-portfolio-cms-api.onrender.com"`, and `_headers` allows that exact origin in `connect-src`. The client never sends administrator credentials. While `site_publication.current_release_id` is `NULL` (returning `404`), or on any API failure, the public pages keep the bundled static portfolio content active with no visual change.
 
-After deploying the backend on a public HTTPS origin and reviewing/publishing a complete release:
-
-1. Set `window.PORTFOLIO_CMS_API_ORIGIN` in `portfolio-api-config.js` to the backend's origin only (scheme and host; no path or credentials). This value is public configuration, not a secret.
-2. Add the exact portfolio Worker origin to the backend's `PUBLIC_CONTENT_ORIGINS`. Keep `CORS_ORIGINS` limited to the admin interface; the two origin lists must not overlap.
-3. Add the exact backend origin to `connect-src` in the root `_headers` Content Security Policy. Do not broaden it to arbitrary HTTPS hosts.
-4. Deploy the static assets once with that origin configuration. Subsequent content/theme publications do not require a GitHub commit or Cloudflare deployment; the public API response is cached for up to 60 seconds by the browser/CDN policy.
-
-The API host is not configured in this repository, so the public-site client remains disabled. Project images continue using existing static assets where slugs match; new media upload and publication are not supported yet.
+After reviewing and manually publishing a complete release in `/admin/`, subsequent content/theme publications do not require a GitHub commit or Cloudflare deployment; the public API response is cached for up to 60 seconds by the browser/CDN policy. Project images continue using existing static assets where slugs match; new media upload and publication are not supported yet.

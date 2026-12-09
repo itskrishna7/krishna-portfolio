@@ -10,18 +10,15 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test:connection": "node src/db/test-connection.js",
+    "test:connection": "node src/db/postgres/test-connection.js",
     "pg:test:connection": "node src/db/postgres/test-connection.js",
     "admin:create": "node src/cli/create-admin.js",
-    "migrate": "node src/db/migrate.js up",
-    "migrate:status": "node src/db/migrate.js status",
+    "migrate": "node src/db/postgres/migrate.js up",
+    "migrate:status": "node src/db/postgres/migrate.js status",
     "pg:migrate": "node src/db/postgres/migrate.js up",
     "pg:migrate:status": "node src/db/postgres/migrate.js status",
-    "data:migrate:plan": "node src/db/mysql-to-postgres-data-migration.js",
-    "data:migrate:apply": "node src/db/mysql-to-postgres-data-migration.js --apply",
-    "data:migrate:verify": "node src/db/mysql-to-postgres-data-verification.js",
-    "test": "node --test test/migrations.test.js test/admin-auth.test.js test/content-validation.test.js test/public-content-mapping.test.js test/cors.test.js test/postgres-config.test.js test/postgres-schema.test.js test/postgres-migration-runner.test.js test/postgres-permissions.test.js test/cms-provider.test.js test/postgres-cms.integration.test.js test/mysql-to-postgres-data-migration.test.js test/mysql-to-postgres-data-verification.test.js",
-    "check": "node --check src/app.js && node --check src/server.js && node --check src/config/env.js && node --check src/config/database-driver.js && node --check src/db/pool.js && node --check src/db/cms-store.js && node --check src/db/initialize-session.js && node --check src/db/migration-pool.js && node --check src/db/migration-runner.js && node --check src/db/migrate.js && node --check src/db/test-connection.js && node --check src/db/postgres/config.js && node --check src/db/postgres/client.js && node --check src/db/postgres/pool.js && node --check src/db/postgres/migration-pool.js && node --check src/db/postgres/migration-runner.js && node --check src/db/postgres/migrate.js && node --check src/db/postgres/test-connection.js && node --check src/db/mysql-to-postgres-data-migration.js && node --check src/db/mysql-to-postgres-data-verification.js && node --check src/routes/health.js && node --check src/routes/auth.js && node --check src/routes/releases.js && node --check src/routes/admin-preview.js && node --check src/routes/public-content.js && node --check src/middleware/authenticate.js && node --check src/middleware/csrf.js && node --check src/middleware/error-handler.js && node --check src/utils/http-error.js && node --check src/utils/auth-tokens.js && node --check src/utils/release-content.js && node --check src/utils/content-validation.js && node --check src/utils/content-checksum.js && node --check src/cli/create-admin.js && node --check admin-ui/app.js && node --check admin-ui/preview.js && node --check test/migrations.test.js && node --check test/admin-auth.test.js && node --check test/content-validation.test.js && node --check test/public-content-mapping.test.js && node --check test/cors.test.js && node --check test/postgres-config.test.js && node --check test/postgres-schema.test.js && node --check test/postgres-migration-runner.test.js && node --check test/postgres-permissions.test.js && node --check test/cms-provider.test.js && node --check test/postgres-cms.integration.test.js && node --check test/mysql-to-postgres-data-migration.test.js && node --check test/mysql-to-postgres-data-verification.test.js"
+    "test": "node --test test/admin-auth.test.js test/content-validation.test.js test/public-content-mapping.test.js test/cors.test.js test/postgres-config.test.js test/postgres-schema.test.js test/postgres-migration-runner.test.js test/postgres-permissions.test.js test/cms-provider.test.js test/postgres-cms.integration.test.js",
+    "check": "node --check src/app.js && node --check src/server.js && node --check src/config/env.js && node --check src/config/database-driver.js && node --check src/db/cms-store.js && node --check src/db/postgres/config.js && node --check src/db/postgres/client.js && node --check src/db/postgres/pool.js && node --check src/db/postgres/migration-pool.js && node --check src/db/postgres/migration-runner.js && node --check src/db/postgres/migrate.js && node --check src/db/postgres/test-connection.js && node --check src/routes/health.js && node --check src/routes/auth.js && node --check src/routes/releases.js && node --check src/routes/admin-preview.js && node --check src/routes/public-content.js && node --check src/middleware/authenticate.js && node --check src/middleware/csrf.js && node --check src/middleware/error-handler.js && node --check src/utils/http-error.js && node --check src/utils/auth-tokens.js && node --check src/utils/release-content.js && node --check src/utils/content-validation.js && node --check src/utils/content-checksum.js && node --check src/cli/create-admin.js && node --check admin-ui/app.js && node --check admin-ui/preview.js && node --check test/admin-auth.test.js && node --check test/content-validation.test.js && node --check test/public-content-mapping.test.js && node --check test/cors.test.js && node --check test/postgres-config.test.js && node --check test/postgres-schema.test.js && node --check test/postgres-migration-runner.test.js && node --check test/postgres-permissions.test.js && node --check test/cms-provider.test.js && node --check test/postgres-cms.integration.test.js"
   },
   "dependencies": {
     "argon2": "^0.45.2",
@@ -30,7 +27,6 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
-    "mysql2": "^3.26.1",
     "pg": "^8.23.1"
   }
 }

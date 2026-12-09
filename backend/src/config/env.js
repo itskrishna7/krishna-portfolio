@@ -52,22 +52,7 @@ const config = Object.freeze({
   host: process.env.HOST || "127.0.0.1",
   port: parseInteger("PORT", process.env.PORT, 3000, { min: 1, max: 65535 }),
   allowedOrigins,
-  publicContentOrigins,
-  db: Object.freeze({
-    host: process.env.DB_HOST || "",
-    port: parseInteger("DB_PORT", process.env.DB_PORT, 3306, { min: 1, max: 65535 }),
-    user: process.env.DB_USER || "",
-    password: process.env.DB_PASSWORD || "",
-    name: process.env.DB_NAME || "",
-    connectionLimit: parseInteger("DB_CONNECTION_LIMIT", process.env.DB_CONNECTION_LIMIT, 10, { min: 1, max: 100 })
-  }),
-  migrationDb: Object.freeze({
-    host: process.env.DB_MIGRATION_HOST || "",
-    port: parseInteger("DB_MIGRATION_PORT", process.env.DB_MIGRATION_PORT, 3306, { min: 1, max: 65535 }),
-    user: process.env.DB_MIGRATION_USER || "",
-    password: process.env.DB_MIGRATION_PASSWORD || "",
-    name: process.env.DB_MIGRATION_NAME || ""
-  })
+  publicContentOrigins
 });
 
 module.exports = config;

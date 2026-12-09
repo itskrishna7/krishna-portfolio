@@ -3,8 +3,8 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http");
 const path = require("node:path");
 const test = require("node:test");
-process.env.CMS_DATABASE_DRIVER = "mysql";
-for (const name of ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"]) process.env[name] = "";
+process.env.CMS_DATABASE_DRIVER = "postgres";
+process.env.PG_RUNTIME_URL = "";
 const config = require("../src/config/env");
 const {
   SESSION_COOKIE_NAME,

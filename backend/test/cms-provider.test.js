@@ -2,23 +2,16 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { resolveDatabaseDriver } = require("../src/config/database-driver");
 const {
-  selectCmsStore,
   toPostgresPlaceholders,
   wrapPostgresConnection,
   wrapPostgresPool
 } = require("../src/db/cms-store");
 
-test("CMS database selection defaults to MySQL and rejects unknown providers", () => {
-  assert.equal(resolveDatabaseDriver(undefined), "mysql");
-  assert.equal(resolveDatabaseDriver("mysql"), "mysql");
+test("CMS database selection defaults to PostgreSQL and rejects other providers", () => {
+  assert.equal(resolveDatabaseDriver(undefined), "postgres");
   assert.equal(resolveDatabaseDriver("postgres"), "postgres");
+  assert.throws(() => resolveDatabaseDriver("mysql"), /CMS_DATABASE_DRIVER/);
   assert.throws(() => resolveDatabaseDriver("sqlite"), /CMS_DATABASE_DRIVER/);
-
-  const mysqlStore = {};
-  const postgresStore = {};
-  assert.equal(selectCmsStore(undefined, mysqlStore, postgresStore), mysqlStore);
-  assert.equal(selectCmsStore("mysql", mysqlStore, postgresStore), mysqlStore);
-  assert.equal(selectCmsStore("postgres", mysqlStore, postgresStore), postgresStore);
 });
 
 test("PostgreSQL store maps parameter placeholders and normalizes result metadata", async () => {
