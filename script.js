@@ -487,27 +487,204 @@ const renderResumeProjects = () => {
   `).join("");
 };
 
+let exhibitionState = {
+  items: [],
+  activeIndex: 0,
+  autoplay: true,
+  hovered: false,
+  elapsed: 0,
+  lastTick: 0,
+  rafId: 0
+};
+
 const renderProjects = (filter = "all") => {
   if (!projectShowcase) return;
   const visibleProjects = projects.filter((project) => filter === "all" || project.categories.includes(filter));
-  projectShowcase.innerHTML = visibleProjects.map((project, index) => `
-    <article class="showcase-card ${project.featured ? "showcase-card--featured" : ""}" id="${escapeHtml(project.id)}" data-project-id="${escapeHtml(project.id)}">
-      ${createProjectVisual(project.visual, project.screenshots)}
-      <div class="showcase-info">
-        <div class="showcase-topline"><p class="project-type">${escapeHtml(project.categoryLabel)}</p><span class="status-badge status-configurable">${escapeHtml(project.status)}</span></div>
-        <h3>${escapeHtml(project.title)}</h3>
-        <p>${escapeHtml(project.description)}</p>
-        <div class="tags">${project.technologies.map((technology) => `<span>${escapeHtml(technology)}</span>`).join("")}</div>
-        <ul class="project-feature-list">${project.features.slice(0, 3).map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
-        <div class="showcase-actions"><button class="button button-primary project-details-button" type="button" data-project-details="${escapeHtml(project.id)}">View Details <span>↗</span></button>${createProjectLinks(project, true) || '<span class="project-link-note">Repository link not listed</span>'}</div>
+  if (exhibitionState.rafId) {
+    window.cancelAnimationFrame(exhibitionState.rafId);
+    exhibitionState.rafId = 0;
+  }
+  if (!visibleProjects.length) {
+    projectShowcase.innerHTML = `<div class="achievement-empty"><h3>No matching exhibits found.</h3><p>Try selecting another engineering category above.</p></div>`;
+    return;
+  }
+
+  exhibitionState.items = visibleProjects;
+  exhibitionState.activeIndex = 0;
+  exhibitionState.elapsed = 0;
+
+  const requestedSlug = new URLSearchParams(window.location.search).get("inspect");
+  if (requestedSlug) {
+    const matchIndex = visibleProjects.findIndex((item) => item.id === requestedSlug);
+    if (matchIndex >= 0) exhibitionState.activeIndex = matchIndex;
+  }
+
+  const total = visibleProjects.length;
+  projectShowcase.innerHTML = `
+    <div class="bp-exhibit-toolbar">
+      <p class="bp-section-kicker" style="margin:0;">HOLOGRAPHIC EXHIBITION HALL // ${String(total).padStart(2, "0")} SYSTEMS</p>
+      <div class="bp-exhibit-controls">
+        <button class="bp-exhibit-btn ${exhibitionState.autoplay ? "is-auto" : ""}" type="button" data-exhibit-auto>${exhibitionState.autoplay ? "● AUTO" : "❚❚ PAUSED"}</button>
+        <button class="bp-exhibit-btn" type="button" data-exhibit-prev aria-label="Previous project">← PREV</button>
+        <span class="bp-exhibit-counter" data-exhibit-counter>01 / ${String(total).padStart(2, "0")}</span>
+        <button class="bp-exhibit-btn" type="button" data-exhibit-next aria-label="Next project">NEXT →</button>
       </div>
-    </article>
-  `).join("");
-  projectShowcase.classList.toggle("project-showcase--single", visibleProjects.length === 1);
-  projectShowcase.querySelectorAll("[data-project-details]").forEach((button) => {
-    button.addEventListener("click", () => openProjectModal(button.dataset.projectDetails, button));
+    </div>
+    <div class="bp-exhibition-stage" data-exhibit-stage>
+      <div class="bp-exhibit-progress-track"><div class="bp-exhibit-progress-bar" data-exhibit-progress></div></div>
+      <div class="bp-exhibit-floor" aria-hidden="true"></div>
+      <div class="bp-exhibit-track" data-exhibit-track>
+        ${visibleProjects.map((project, index) => `
+          <article class="bp-exhibit-slide" data-exhibit-index="${index}" data-project-id="${escapeHtml(project.id)}">
+            <div class="bp-exhibit-meta">
+              <span class="bp-exhibit-kicker">${escapeHtml(project.categoryLabel)}</span>
+              <span class="bp-exhibit-badge">EXHIBIT ${String(index + 1).padStart(2, "0")}</span>
+            </div>
+            <div class="bp-exhibit-media">${createProjectVisual(project.visual, project.screenshots)}</div>
+            <h3 class="bp-exhibit-title">${escapeHtml(project.title)}</h3>
+            <p class="bp-exhibit-desc">${escapeHtml(project.description)}</p>
+            <div class="bp-exhibit-foot">
+              <div class="bp-exhibit-tags">${project.technologies.slice(0, 4).map((technology) => `<span>${escapeHtml(technology)}</span>`).join("")}</div>
+              <span class="bp-exhibit-inspect">INSPECT BLUEPRINT ↗</span>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+      <div class="bp-exhibit-hint">AUTO-GLIDING · HOVER TO PAUSE · ← / → TO NAVIGATE · CLICK CENTER TO INSPECT</div>
+    </div>
+    <div class="bp-exhibit-rail" data-exhibit-rail>
+      ${visibleProjects.map((project, index) => `
+        <button class="bp-rail-pill" type="button" data-rail-index="${index}">${String(index + 1).padStart(2, "0")} ${escapeHtml(project.title.toUpperCase())}</button>
+      `).join("")}
+    </div>
+  `;
+
+  const stage = projectShowcase.querySelector("[data-exhibit-stage]");
+  const slides = [...projectShowcase.querySelectorAll(".bp-exhibit-slide")];
+  const pills = [...projectShowcase.querySelectorAll(".bp-rail-pill")];
+  const counter = projectShowcase.querySelector("[data-exhibit-counter]");
+  const progressBar = projectShowcase.querySelector("[data-exhibit-progress]");
+  const autoButton = projectShowcase.querySelector("[data-exhibit-auto]");
+  const prevButton = projectShowcase.querySelector("[data-exhibit-prev]");
+  const nextButton = projectShowcase.querySelector("[data-exhibit-next]");
+  const AUTOPLAY_MS = 4000;
+
+  const resetProgress = () => {
+    exhibitionState.elapsed = 0;
+    if (progressBar) progressBar.style.width = "0%";
+  };
+
+  const updateStage = () => {
+    const count = slides.length;
+    const active = exhibitionState.activeIndex;
+    if (counter) counter.textContent = `${String(active + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+    slides.forEach((slide, index) => {
+      let diff = index - active;
+      if (count > 2) {
+        if (diff > count / 2) diff -= count;
+        if (diff < -count / 2) diff += count;
+      }
+      const abs = Math.abs(diff);
+      slide.classList.toggle("is-center", abs === 0);
+      if (abs > 2) {
+        slide.style.opacity = "0";
+        slide.style.pointerEvents = "none";
+        slide.style.transform = `translate(-50%, -50%) translateX(${diff * 260}px) translateZ(-360px) scale(0.68)`;
+        slide.style.zIndex = "1";
+        return;
+      }
+      const tx = diff * 330;
+      const tz = abs === 0 ? 0 : abs === 1 ? -190 : -340;
+      const ry = diff * -24;
+      const sc = abs === 0 ? 1 : abs === 1 ? 0.83 : 0.68;
+      slide.style.transform = `translate(-50%, -50%) translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
+      slide.style.opacity = abs === 0 ? "1" : abs === 1 ? "0.56" : "0.2";
+      slide.style.filter = abs === 0 ? "blur(0px)" : abs === 1 ? "blur(1.2px)" : "blur(3px)";
+      slide.style.zIndex = String(12 - abs);
+      slide.style.pointerEvents = "auto";
+    });
+    pills.forEach((pill, index) => pill.classList.toggle("is-active", index === active));
+  };
+
+  const step = (delta, manual = false) => {
+    if (slides.length <= 1) return;
+    exhibitionState.activeIndex = (exhibitionState.activeIndex + delta + slides.length) % slides.length;
+    updateStage();
+    if (manual) resetProgress();
+  };
+
+  slides.forEach((slide, index) => {
+    slide.addEventListener("click", () => {
+      if (exhibitionState.activeIndex === index) {
+        openProjectModal(visibleProjects[index].id, slide);
+      } else {
+        exhibitionState.activeIndex = index;
+        updateStage();
+        resetProgress();
+      }
+    });
   });
+
+  pills.forEach((pill, index) => {
+    pill.addEventListener("click", () => {
+      exhibitionState.activeIndex = index;
+      updateStage();
+      resetProgress();
+    });
+  });
+
+  prevButton?.addEventListener("click", () => step(-1, true));
+  nextButton?.addEventListener("click", () => step(1, true));
+  autoButton?.addEventListener("click", () => {
+    exhibitionState.autoplay = !exhibitionState.autoplay;
+    autoButton.textContent = exhibitionState.autoplay ? "● AUTO" : "❚❚ PAUSED";
+    autoButton.classList.toggle("is-auto", exhibitionState.autoplay);
+    if (!exhibitionState.autoplay) resetProgress();
+  });
+
+  stage?.addEventListener("pointerenter", () => { exhibitionState.hovered = true; });
+  stage?.addEventListener("pointerleave", () => { exhibitionState.hovered = false; });
+
+  let wheelLock = 0;
+  stage?.addEventListener("wheel", (event) => {
+    if (slides.length <= 1 || Date.now() - wheelLock < 420) return;
+    if (Math.abs(event.deltaX) > 14 || (event.shiftKey && Math.abs(event.deltaY) > 14)) {
+      event.preventDefault();
+      wheelLock = Date.now();
+      step((event.deltaX || event.deltaY) > 0 ? 1 : -1, true);
+    }
+  }, { passive: false });
+
+  updateStage();
+
+  exhibitionState.lastTick = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(now - exhibitionState.lastTick, 100);
+    exhibitionState.lastTick = now;
+    const modalOpen = Boolean(projectModal && !projectModal.hidden);
+    if (slides.length > 1 && exhibitionState.autoplay && !exhibitionState.hovered && !modalOpen && !document.hidden) {
+      exhibitionState.elapsed += dt;
+      if (progressBar) progressBar.style.width = `${Math.min(100, (exhibitionState.elapsed / AUTOPLAY_MS) * 100)}%`;
+      if (exhibitionState.elapsed >= AUTOPLAY_MS) {
+        exhibitionState.elapsed = 0;
+        step(1, false);
+      }
+    }
+    exhibitionState.rafId = window.requestAnimationFrame(tick);
+  };
+  exhibitionState.rafId = window.requestAnimationFrame(tick);
+
+  if (requestedSlug && visibleProjects[exhibitionState.activeIndex]?.id === requestedSlug) {
+    window.setTimeout(() => openProjectModal(requestedSlug, slides[exhibitionState.activeIndex]), 260);
+  }
 };
+
+window.addEventListener("keydown", (event) => {
+  if (!projectShowcase || !exhibitionState.items.length) return;
+  if (projectModal && !projectModal.hidden) return;
+  if (event.key === "ArrowRight") projectShowcase.querySelector("[data-exhibit-next]")?.click();
+  if (event.key === "ArrowLeft") projectShowcase.querySelector("[data-exhibit-prev]")?.click();
+});
 
 const openProjectModal = (projectId, trigger) => {
   const project = projects.find((item) => item.id === projectId);
@@ -547,14 +724,22 @@ const openProjectModal = (projectId, trigger) => {
   projectModal.querySelector("#modal-project-links").innerHTML = createProjectLinks(project);
   projectModal.hidden = false;
   document.body.classList.add("modal-open");
+  window.requestAnimationFrame(() => {
+    projectModal.classList.add("is-open");
+  });
   projectModal.querySelector(".modal-close").focus();
 };
 
 const closeProjectModal = () => {
   if (!projectModal || projectModal.hidden) return;
-  projectModal.hidden = true;
+  projectModal.classList.remove("is-open");
   document.body.classList.remove("modal-open");
-  lastFocusedElement?.focus();
+  window.setTimeout(() => {
+    if (!projectModal.classList.contains("is-open")) {
+      projectModal.hidden = true;
+      lastFocusedElement?.focus();
+    }
+  }, 300);
 };
 
 const renderProjectFilters = (categories) => {
@@ -1351,3 +1536,90 @@ if (cinematicProgress) {
 }
 
 void loadPublishedContent();
+
+// ==================== LIVE 3D PRODUCTION REQUEST TRACE ====================
+const initLiveRequestTrace = () => {
+  const traceBtn = document.getElementById("trace-live-btn");
+  const statusEl = document.getElementById("trace-status");
+  const pingEl = document.getElementById("trace-ping");
+  if (!traceBtn) return;
+
+  const runTrace = async () => {
+    const apiOrigin = (window.PORTFOLIO_CMS_API_ORIGIN || "").replace(/\/+$/, "");
+    if (statusEl) statusEl.textContent = "TRACING...";
+    window.PortfolioPipeline?.triggerLiveTrace("TRACING...", true);
+    const started = performance.now();
+    try {
+      const targetUrl = apiOrigin ? `${apiOrigin}/api/v1/public/content` : "";
+      if (!targetUrl) throw new Error("NO_ORIGIN");
+      const response = await fetch(targetUrl, { method: "GET", headers: { Accept: "application/json" } });
+      const elapsed = Math.max(8, Math.round(performance.now() - started));
+      const ok = response.ok || response.status === 404;
+      if (statusEl) statusEl.textContent = response.ok ? "200 OK · NEON LIVE" : response.status === 404 ? "NEON LIVE · DRAFT" : `HTTP ${response.status}`;
+      if (pingEl) pingEl.textContent = `${elapsed}ms`;
+      window.PortfolioPipeline?.triggerLiveTrace(`${elapsed}ms`, ok);
+    } catch {
+      const elapsed = Math.max(12, Math.round(performance.now() - started));
+      if (statusEl) statusEl.textContent = "EDGE CACHED";
+      if (pingEl) pingEl.textContent = `${elapsed}ms`;
+      window.PortfolioPipeline?.triggerLiveTrace(`${elapsed}ms`, false);
+    }
+  };
+
+  traceBtn.addEventListener("click", () => { void runTrace(); });
+};
+
+// ==================== CINEMATIC PAGE-TO-PAGE SCANLINE TRANSITIONS ====================
+const initBlueprintPageTransitions = () => {
+  if (document.body.classList.contains("resume-page")) return;
+
+  const curtain = document.createElement("div");
+  curtain.className = "bp-transition-curtain";
+  curtain.setAttribute("aria-hidden", "true");
+  curtain.innerHTML = `<div class="bp-transition-scanline"></div><div class="bp-transition-label">ROUTE // LOADING</div>`;
+  document.body.append(curtain);
+  const label = curtain.querySelector(".bp-transition-label");
+
+  // Smooth arrival on load & clean reset on bfcache back/forward
+  if (!prefersReducedMotion.matches) {
+    document.body.classList.add("bp-page-entering");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.body.classList.remove("bp-page-entering");
+      });
+    });
+  }
+  window.addEventListener("pageshow", () => {
+    curtain.classList.remove("is-active");
+    document.body.classList.remove("bp-page-exiting", "bp-page-entering");
+  });
+
+  document.addEventListener("click", (event) => {
+    if (prefersReducedMotion.matches || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+    const rawHref = link.getAttribute("href") || "";
+    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) return;
+
+    let url;
+    try {
+      url = new URL(link.href, window.location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== window.location.origin) return;
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+
+    event.preventDefault();
+    const routeName = url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/i, "").toUpperCase() || "OVERVIEW";
+    if (label) label.textContent = `ROUTE // /${routeName}`;
+    document.body.classList.add("bp-page-exiting");
+    curtain.classList.add("is-active");
+    window.setTimeout(() => {
+      window.location.assign(url.href);
+    }, 260);
+  });
+};
+
+initLiveRequestTrace();
+initBlueprintPageTransitions();
