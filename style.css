@@ -5234,3 +5234,17 @@ body[data-page="home"] .exhibit-screen > .exhibit-monitor:only-child img {
     aspect-ratio: 16 / 10;
   }
 }
+
+
+.footer-admin-link {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.footer-admin-link:hover,
+.footer-admin-link:focus-visible {
+  color: var(--accent);
+  opacity: 1;
+}
