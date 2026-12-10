@@ -567,7 +567,7 @@ const renderProjects = (filter = "all") => {
   const autoButton = projectShowcase.querySelector("[data-exhibit-auto]");
   const prevButton = projectShowcase.querySelector("[data-exhibit-prev]");
   const nextButton = projectShowcase.querySelector("[data-exhibit-next]");
-  const AUTOPLAY_MS = 4000;
+  const AUTOPLAY_MS = 2200;
 
   const resetProgress = () => {
     exhibitionState.elapsed = 0;
@@ -1623,3 +1623,19 @@ const initBlueprintPageTransitions = () => {
 
 initLiveRequestTrace();
 initBlueprintPageTransitions();
+
+// ==================== CINEMATIC HOMEPAGE LANDING SEQUENCE ====================
+const initHomeCinematicLanding = () => {
+  if (document.body.dataset.page !== "home" || prefersReducedMotion.matches) return;
+  document.body.classList.add("bp-cinema-init");
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      document.body.classList.remove("bp-cinema-init");
+      document.body.classList.add("bp-cinema-run");
+      window.setTimeout(() => {
+        window.PortfolioPipeline?.triggerLiveTrace("EDGE READY", true);
+      }, 780);
+    });
+  });
+};
+initHomeCinematicLanding();

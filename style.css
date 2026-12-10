@@ -5615,11 +5615,16 @@ body:not(.resume-page) .menu-toggle span {
 .bp-stage-header .bp-stage-hint {
   color: var(--bp-sapphire);
 }
+.bp-stage-shell--clean {
+  background: transparent;
+  border-color: rgba(226, 232, 240, 0.08);
+  box-shadow: none;
+}
 #spatial-canvas.bp-pipeline-canvas {
   position: relative !important;
   inset: auto !important;
   width: 100% !important;
-  height: 410px !important;
+  height: 440px !important;
   display: block;
   cursor: grab;
   z-index: 1;
@@ -5843,7 +5848,7 @@ body:not(.resume-page) .gradient-text {
   border: 1px solid var(--bp-border);
   transform-style: preserve-3d;
   cursor: pointer;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease, filter 0.52s ease, border-color 0.35s ease, box-shadow 0.45s ease;
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease, filter 0.38s ease, border-color 0.28s ease, box-shadow 0.36s ease;
   will-change: transform, opacity;
 }
 .bp-exhibit-slide.is-center {
@@ -6253,5 +6258,96 @@ body:not(.resume-page) .back-to-top {
   }
   .bp-exhibit-hint {
     display: none;
+  }
+}
+
+
+/* ==================== CINEMATIC HOMEPAGE LANDING CHOREOGRAPHY ==================== */
+@keyframes bp-intro-laser {
+  0% { transform: translateY(-4px); opacity: 0; }
+  18% { opacity: 0.95; }
+  85% { opacity: 0.65; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+body[data-page="home"]::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 90;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 5%, rgba(226, 232, 240, 0.85) 35%, rgba(96, 165, 250, 0.95) 65%, transparent 95%);
+  box-shadow: 0 0 26px 4px rgba(96, 165, 250, 0.6);
+  opacity: 0;
+}
+body[data-page="home"].bp-cinema-run::before {
+  animation: bp-intro-laser 1.05s cubic-bezier(0.22, 1, 0.36, 1) 40ms forwards;
+}
+
+.bp-line-mask {
+  display: block !important;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+.bp-line-inner {
+  display: block !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-page="home"].bp-cinema-init .site-header {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-badge {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-line-inner {
+    opacity: 0;
+    transform: translateY(108%);
+    filter: blur(8px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-hero-sub {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(5px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-hero-actions {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-telemetry {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  body[data-page="home"].bp-cinema-init .bp-stage-shell {
+    opacity: 0;
+    transform: translateY(28px) scale(0.92);
+    filter: blur(10px);
+  }
+
+  body[data-page="home"] .site-header {
+    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) 100ms, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 100ms;
+  }
+  body[data-page="home"] .bp-badge {
+    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) 180ms, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 180ms, filter 0.65s ease 180ms;
+  }
+  body[data-page="home"] .bp-line-inner {
+    transition: opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 260ms), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 260ms), filter 0.72s ease var(--d, 260ms);
+  }
+  body[data-page="home"] .bp-hero-sub {
+    transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1) 660ms, transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) 660ms, filter 0.65s ease 660ms;
+  }
+  body[data-page="home"] .bp-hero-actions {
+    transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1) 790ms, transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) 790ms;
+  }
+  body[data-page="home"] .bp-telemetry {
+    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) 920ms, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 920ms;
+  }
+  body[data-page="home"] .bp-stage-shell {
+    transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1) 520ms, transform 1.05s cubic-bezier(0.16, 1, 0.3, 1) 520ms, filter 0.85s ease 520ms;
   }
 }
