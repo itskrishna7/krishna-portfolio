@@ -5253,9 +5253,6 @@ body[data-page="home"] .exhibit-screen > .exhibit-monitor:only-child img {
 /* ==========================================================================
    PLATINUM & SAPPHIRE — NEURAL SYSTEMS BLUEPRINT HUD & 3D EXHIBITION SYSTEM
    ========================================================================== */
-@view-transition {
-  navigation: auto;
-}
 
 :root {
   --bp-bg: #0a0b0e;
@@ -5291,19 +5288,29 @@ body:not(.resume-page) {
   --line: var(--bp-border);
 }
 
-/* Smooth cinematic arrival & departure */
-body:not(.resume-page) .page-content {
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s ease;
+/* Smooth, zero-flash cinematic arrival & departure */
+@keyframes bp-subpage-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
-body.bp-page-entering .page-content {
-  opacity: 0;
-  transform: scale(1.016) translateY(12px);
-  filter: blur(6px);
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.resume-page):not([data-page="home"]) .page-content {
+    animation: bp-subpage-arrive 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+body:not(.resume-page) .page-content {
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body.bp-page-exiting .page-content {
-  opacity: 0;
-  transform: scale(0.975) translateY(-10px);
-  filter: blur(6px);
+  opacity: 0 !important;
+  transform: scale(0.985) translateY(-8px) !important;
+  animation: none !important;
 }
 
 /* Holographic Scanline Page-to-Page Curtain */
@@ -5313,15 +5320,15 @@ body.bp-page-exiting .page-content {
   z-index: 9999;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(96, 165, 250, 0.14), rgba(10, 11, 14, 0.88) 72%);
-  backdrop-filter: blur(6px);
-  transition: opacity 0.24s ease;
+  background: rgba(10, 11, 14, 0.92);
+  transition: opacity 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .bp-transition-curtain.is-active {
   opacity: 1;
+  pointer-events: auto;
 }
 .bp-transition-scanline {
   position: absolute;
@@ -5333,7 +5340,7 @@ body.bp-page-exiting .page-content {
   box-shadow: 0 0 24px 4px rgba(96, 165, 250, 0.72);
 }
 .bp-transition-curtain.is-active .bp-transition-scanline {
-  animation: bp-scanline-sweep 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bp-scanline-sweep 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .bp-transition-label {
   font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;

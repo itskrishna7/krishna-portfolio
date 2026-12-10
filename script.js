@@ -1579,23 +1579,29 @@ const initBlueprintPageTransitions = () => {
   curtain.innerHTML = `<div class="bp-transition-scanline"></div><div class="bp-transition-label">ROUTE // LOADING</div>`;
   document.body.append(curtain);
   const label = curtain.querySelector(".bp-transition-label");
+  let isNavigating = false;
+  let navTimer = 0;
 
-  // Smooth arrival on load & clean reset on bfcache back/forward
-  if (!prefersReducedMotion.matches) {
-    document.body.classList.add("bp-page-entering");
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        document.body.classList.remove("bp-page-entering");
-      });
-    });
-  }
-  window.addEventListener("pageshow", () => {
+  const resetTransition = () => {
+    isNavigating = false;
+    if (navTimer) {
+      window.clearTimeout(navTimer);
+      navTimer = 0;
+    }
     curtain.classList.remove("is-active");
     document.body.classList.remove("bp-page-exiting", "bp-page-entering");
+  };
+
+  window.addEventListener("pageshow", resetTransition);
+  window.addEventListener("pagehide", () => {
+    if (navTimer) {
+      window.clearTimeout(navTimer);
+      navTimer = 0;
+    }
   });
 
   document.addEventListener("click", (event) => {
-    if (prefersReducedMotion.matches || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (prefersReducedMotion.matches || isNavigating || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest("a[href]");
     if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
     const rawHref = link.getAttribute("href") || "";
@@ -1611,13 +1617,17 @@ const initBlueprintPageTransitions = () => {
     if (url.pathname === window.location.pathname && url.search === window.location.search) return;
 
     event.preventDefault();
+    isNavigating = true;
+    navLinks?.classList.remove("open");
+    menuToggle?.setAttribute("aria-expanded", "false");
+
     const routeName = url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/i, "").toUpperCase() || "OVERVIEW";
     if (label) label.textContent = `ROUTE // /${routeName}`;
     document.body.classList.add("bp-page-exiting");
     curtain.classList.add("is-active");
-    window.setTimeout(() => {
+    navTimer = window.setTimeout(() => {
       window.location.assign(url.href);
-    }, 260);
+    }, 210);
   });
 };
 
